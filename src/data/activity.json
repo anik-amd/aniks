@@ -1,17 +1,17 @@
 {
-  "updated": "2026-11-23T15:55:02.827Z",
+  "updated": "2026-11-30T16:50:51.949Z",
   "music": {
     "artist": "Jennie",
     "track": "FALLEN ANGEL",
-    "playedAt": "2026-11-23T13:59:08.000Z",
-    "art": "/covers/art-b33dada058.webp"
+    "playedAt": "2026-11-30T13:22:10.000Z",
+    "art": "/covers/art-943b6a9828.webp"
   },
   "books": [
     {
-      "title": "Abandoning a Cat: A Personal Story",
-      "author": "Haruki Murakami",
-      "url": "https://www.goodreads.com/book/show/246927941-abandoning-a-cat",
-      "cover": "/covers/book-ed617860cd.jpg"
+      "title": "Warm Bodies: A Short Story",
+      "author": "John Marrs",
+      "url": "https://www.goodreads.com/book/show/258206929-warm-bodies",
+      "cover": "/covers/book-345c1ef454.jpg"
     },
     {
       "title": "Café in Berlin",
