@@ -1,29 +1,17 @@
 {
-  "updated": "2026-11-19T14:24:41.575Z",
+  "updated": "2026-12-03T15:21:38.922Z",
   "music": {
-    "artist": "KATSEYE",
-    "track": "Touch",
-    "playedAt": "2026-11-19T14:22:29.000Z",
-    "art": "/covers/art-5c657f528c.webp"
+    "artist": "James Blunt",
+    "track": "Weight Of It All",
+    "playedAt": "2026-12-03T14:45:42.000Z",
+    "art": null
   },
   "books": [
     {
-      "title": "Exoplanet",
-      "author": "Benjamin Percy",
-      "url": "https://www.goodreads.com/book/show/256792251-exoplanet",
-      "cover": "/covers/book-3427e9c8f8.jpg"
-    },
-    {
-      "title": "Café in Berlin",
-      "author": "André Klein",
-      "url": "https://www.goodreads.com/book/show/18806935-caf-in-berlin",
-      "cover": "/covers/book-8142b21460.jpg"
-    },
-    {
-      "title": "Ikigai: The Japanese Secret to a Long and Happy Life",
-      "author": "Héctor García",
-      "url": "https://www.goodreads.com/book/show/124950497-ikigai",
-      "cover": "/covers/book-d82136f36d.jpg"
+      "title": "We'll Prescribe You a Cat (We'll Prescribe You a Cat, #1)",
+      "author": "Syou Ishida",
+      "url": "https://www.goodreads.com/book/show/209891170-we-ll-prescribe-you-a-cat",
+      "cover": "/covers/book-0a24932bc6.jpg"
     }
   ]
 }
