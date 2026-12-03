@@ -157,7 +157,9 @@ const fillArt = async (track: Track, token?: string): Promise<Track> => {
         payload.metadata?.release?.caa_release_mbid ??
         payload.release_mbid,
     );
-    return art ? { ...track, art, artReason: 'lookup' } : { ...track, artReason: 'lookup-empty' };
+    return art
+      ? { ...track, art, artReason: 'lookup' }
+      : { ...track, artReason: `lookup-keys:${Object.keys(payload).join(',')}` };
   } catch {
     return { ...track, artReason: 'lookup-error' };
   }
