@@ -65,15 +65,21 @@ deploys the bytes it commits.
 
 `functions/index.ts` is a Pages Function on `/`. On a visit it reads ListenBrainz — `playing-now`
 first, then `listens` unless something is playing — and swaps the block between the `now:music`
-markers, caching the fragment for 30 seconds at the edge. Nothing runs on a timer; a visit is
+markers, caching the fragment for 30 seconds at the edge (5 while playing, so the state clears
+quickly). Nothing runs on a timer; a visit is
 the trigger. A playing track says "Now playing"; the triangle on the album art becomes three
 CSS equalizer bars. Otherwise the line says "Last played" with the time. If ListenBrainz fails,
 the static block is served untouched. The function writes `data-now` = `playing|live|static` and
 appends `<!--now:edge-->` so the deploy smoke test can prove it ran.
 
-`functions/now-art.ts` proxies album art from the Cover Art Archive so the browser still loads
-images only from our origin. It accepts only `coverartarchive.org`, caches for a day, and
-refuses anything over 1 MB. Tracks with no MusicBrainz ID show the music-note placeholder.
+`functions/now-art.ts` proxies the artwork url so the browser still loads images only from our
+origin. It allows Cover Art Archive, YouTube Music googleusercontent hosts, and Apple mzstatic
+artwork hosts; caches for a day; refuses anything over 1 MB.
+
+Artwork resolution is a fallback chain: mapped CAA release, ListenBrainz recording metadata,
+YouTube Music `/youtubei/v1/player` `videoDetails.thumbnail.thumbnails` (same shape Limusic/Metrolist
+read, resized like those apps), iTunes Search artwork, then MusicBrainz recording search -> CAA.
+No YouTube video-frame thumbnails, no guessed URLs.
 
 Both deploy jobs check the repository out, because `wrangler pages deploy` bundles
 `functions/` from the working directory. CI runs `wrangler pages functions build` before
