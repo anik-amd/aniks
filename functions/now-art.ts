@@ -18,6 +18,9 @@ const HOSTS = new Set([
   'lh6.googleusercontent.com',
   'ggpht.com',
 ]);
+
+const allowedHost = (host: string): boolean =>
+  HOSTS.has(host) || host.endsWith('.ggpht.com') || host.endsWith('.mzstatic.com');
 const MAX_BYTES = 1_000_000;
 const TIMEOUT_MS = 12_000;
 const AGENT = 'aniks/1.0 ( https://aniks.pages.dev )';
@@ -33,7 +36,7 @@ export const onRequest = async ({ request }: Context): Promise<Response> => {
     return new Response('bad image', { status: 400 });
   }
   const host = source.hostname.toLowerCase();
-  if (source.protocol !== 'https:' || (!HOSTS.has(host) && !host.endsWith('.ggpht.com'))) {
+  if (source.protocol !== 'https:' || !allowedHost(host)) {
     return new Response('blocked host', { status: 400 });
   }
 

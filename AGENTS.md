@@ -73,13 +73,13 @@ the static block is served untouched. The function writes `data-now` = `playing|
 appends `<!--now:edge-->` so the deploy smoke test can prove it ran.
 
 `functions/now-art.ts` proxies the artwork url so the browser still loads images only from our
-origin. It accepts Cover Art Archive and the googleusercontent hosts YouTube Music returns,
-caches for a day, and refuses anything over 1 MB.
+origin. It allows Cover Art Archive, YouTube Music googleusercontent hosts, and Apple mzstatic
+artwork hosts; caches for a day; refuses anything over 1 MB.
 
-For listens submitted by YouTube Music clients, `origin_url` carries the video id. The edge
-asks the same `/youtubei/v1/player` endpoint Limusic and Metrolist use and takes the artwork
-url from `videoDetails.thumbnail.thumbnails` — no key, and no url constructed by guessing.
-The `=wN-hN` suffix is resized the same way those apps do.
+Artwork resolution is a fallback chain: mapped CAA release, ListenBrainz recording metadata,
+YouTube Music `/youtubei/v1/player` `videoDetails.thumbnail.thumbnails` (same shape Limusic/Metrolist
+read, resized like those apps), iTunes Search artwork, then MusicBrainz recording search -> CAA.
+No YouTube video-frame thumbnails, no guessed URLs.
 
 Both deploy jobs check the repository out, because `wrangler pages deploy` bundles
 `functions/` from the working directory. CI runs `wrangler pages functions build` before

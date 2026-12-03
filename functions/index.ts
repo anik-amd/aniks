@@ -18,14 +18,15 @@ type Track = {
   track: string;
   playedAt: string | null;
   art: string | null;
-  artReason: string;
   originUrl: string | null;
+  recordingMbid: string | null;
   playing: boolean;
 };
 
 const USER = 'anik-amd';
 const PROFILE = `https://listenbrainz.org/user/${USER}`;
-const API = `https://api.listenbrainz.org/1/user/${USER}`;
+const ROOT = 'https://api.listenbrainz.org/1';
+const API = `${ROOT}/user/${USER}`;
 const AGENT = 'aniks/1.0 ( https://aniks.pages.dev )';
 const CACHE_SECONDS = 30;
 const PLAYING_CACHE_SECONDS = 5;
@@ -71,6 +72,7 @@ const readListen = (entry: Listen): Track | null => {
   const stamp = Number(entry.listened_at);
   const playedAt = Number.isFinite(stamp) && stamp > 0 ? new Date(stamp * 1000).toISOString() : null;
   const release = meta?.mbid_mapping?.caa_release_mbid;
+  const recording = meta?.mbid_mapping?.recording_mbid;
   const origin = meta?.additional_info?.origin_url;
 
   return {
@@ -80,30 +82,57 @@ const readListen = (entry: Listen): Track | null => {
     art: typeof release === 'string' && UUID.test(release)
       ? `https://coverartarchive.org/release/${release}/front-250`
       : null,
-    artReason: release ? 'caa' : 'none',
     originUrl: typeof origin === 'string' ? origin : null,
+    recordingMbid: typeof recording === 'string' && UUID.test(recording) ? recording : null,
     playing: !playedAt,
   };
 };
 
+const looksLikeImage = async (url: string): Promise<boolean> => {
+  try {
+    const response = await fetch(url, {
+      method: 'HEAD',
+      headers: { 'user-agent': AGENT },
+      signal: AbortSignal.timeout(TIMEOUT_MS),
+    });
+    if (response.ok) {
+      const type = response.headers.get('content-type') ?? '';
+      return !type || type.startsWith('image/');
+    }
+    if (response.status !== 405 && response.status !== 403) return false;
+  } catch {
+    return false;
+  }
+  try {
+    const response = await fetch(url, {
+      headers: { 'user-agent': AGENT, range: 'bytes=0-0' },
+      signal: AbortSignal.timeout(TIMEOUT_MS),
+    });
+    if (!response.ok) return false;
+    const type = response.headers.get('content-type') ?? '';
+    return !type || type.startsWith('image/');
+  } catch {
+    return false;
+  }
+};
+
 /** Limusic/Metrolist read the artwork url out of this response and resize it. */
-const youtubeArtwork = async (origin: string | null): Promise<{ url: string | null; reason: string }> => {
-  if (!origin) return { url: null, reason: 'no-origin' };
+const youtubeArtwork = async (origin: string | null): Promise<string | null> => {
+  if (!origin) return null;
   let id = '';
   try {
     const url = new URL(origin);
     id = url.hostname === 'youtu.be' ? url.pathname.slice(1) : url.searchParams.get('v') ?? '';
   } catch {
-    return { url: null, reason: 'bad-origin' };
+    return null;
   }
-  if (!/^[A-Za-z0-9_-]{11}$/.test(id)) return { url: null, reason: 'no-id' };
+  if (!/^[A-Za-z0-9_-]{11}$/.test(id)) return null;
 
   const clients = [
     { name: 'WEB_REMIX', version: '1.20260213.01.00', id: '67' },
     { name: 'WEB', version: '2.20261101.01.00', id: '1' },
   ];
 
-  let lastReason = 'no-thumbs';
   for (const client of clients) {
     try {
       const response = await fetch('https://music.youtube.com/youtubei/v1/player?prettyPrint=false', {
@@ -131,32 +160,86 @@ const youtubeArtwork = async (origin: string | null): Promise<{ url: string | nu
         }),
         signal: AbortSignal.timeout(TIMEOUT_MS),
       });
-      if (!response.ok) {
-        lastReason = `yt-${response.status}`;
-        continue;
-      }
+      if (!response.ok) continue;
 
       const data = (await response.json()) as {
-        videoDetails?: { thumbnail?: { thumbnails?: { url?: string; width?: number }[] } };
+        videoDetails?: { thumbnail?: { thumbnails?: { url?: string; width?: number; height?: number }[] } };
       };
       const thumbs = data?.videoDetails?.thumbnail?.thumbnails ?? [];
       const square = thumbs
         .filter((item) => typeof item.url === 'string' && item.width && item.width === item.height)
         .sort((a, b) => (b.width ?? 0) - (a.width ?? 0))[0];
       const url = square?.url;
-      if (url) {
-        // 64px slot; YouTube itself serves this size suffix, as the apps do.
-        return {
-          url: url.replace(/=w\d+-h\d+/, '=w256-h256').replace(/=s\d+/, '=s256'),
-          reason: 'youtube',
-        };
-      }
-      lastReason = `no-thumbs:${client.name}:${Object.keys(data).join(',')}`;
+      if (url) return url.replace(/=w\d+-h\d+/, '=w256-h256').replace(/=s\d+/, '=s256');
     } catch {
-      lastReason = 'yt-error';
+      // try next client
     }
   }
-  return { url: null, reason: lastReason };
+  return null;
+};
+
+const itunesArtwork = async (artist: string, track: string): Promise<string | null> => {
+  try {
+    const term = `${artist} ${track}`.trim();
+    if (!term) return null;
+    const url = new URL('https://itunes.apple.com/search');
+    url.searchParams.set('term', term);
+    url.searchParams.set('media', 'music');
+    url.searchParams.set('entity', 'song');
+    url.searchParams.set('limit', '3');
+
+    const response = await fetch(url.toString(), {
+      headers: { 'user-agent': AGENT, accept: 'application/json' },
+      signal: AbortSignal.timeout(TIMEOUT_MS),
+    });
+    if (!response.ok) return null;
+    const data = (await response.json()) as {
+      results?: { artworkUrl100?: string; trackName?: string; artistName?: string }[];
+    };
+    const needleTrack = track.toLowerCase();
+    const needleArtist = artist.toLowerCase();
+    const results = Array.isArray(data?.results) ? data.results : [];
+    const pick =
+      results.find(
+        (r) =>
+          r.artworkUrl100 &&
+          r.trackName?.toLowerCase().includes(needleTrack.slice(0, 12)) &&
+          r.artistName?.toLowerCase().includes(needleArtist.slice(0, 6)),
+      ) ?? results.find((r) => r.artworkUrl100);
+    const art = pick?.artworkUrl100;
+    if (typeof art !== 'string') return null;
+    return art.replace(/\/\d+x\d+bb\./, '/600x600bb.');
+  } catch {
+    return null;
+  }
+};
+
+const musicbrainzArtwork = async (artist: string, track: string): Promise<string | null> => {
+  try {
+    const query = `recording:"${track.replace(/"/g, '')}" AND artist:"${artist.replace(/"/g, '')}"`;
+    const url = new URL('https://musicbrainz.org/ws/2/recording/');
+    url.searchParams.set('query', query);
+    url.searchParams.set('fmt', 'json');
+    url.searchParams.set('limit', '5');
+
+    const response = await fetch(url.toString(), {
+      headers: { 'user-agent': AGENT, accept: 'application/json' },
+      signal: AbortSignal.timeout(TIMEOUT_MS),
+    });
+    if (!response.ok) return null;
+    const data = (await response.json()) as {
+      recordings?: { releases?: { id?: string }[] }[];
+    };
+    const releases = (data?.recordings ?? []).flatMap((r) => r.releases ?? []);
+    for (const release of releases.slice(0, 5)) {
+      if (typeof release.id !== 'string' || !UUID.test(release.id)) continue;
+      const art = `https://coverartarchive.org/release/${release.id}/front-250`;
+      if (await looksLikeImage(art)) return art;
+    }
+  } catch {
+    // best-effort
+  }
+  return null;
 };
 
 const getListens = async (path: string, params: Record<string, string> = {}): Promise<Listen[]> => {
@@ -174,6 +257,42 @@ const getListens = async (path: string, params: Record<string, string> = {}): Pr
   return Array.isArray(list) ? list : [];
 };
 
+const listenbrainzRecordingArt = async (recordingMbid: string | null): Promise<string | null> => {
+  if (!recordingMbid) return null;
+  try {
+    const url = new URL(`${ROOT}/metadata/recording/${recordingMbid}`);
+    url.searchParams.set('inc', 'release');
+    const response = await fetch(url.toString(), {
+      headers: { 'user-agent': AGENT, accept: 'application/json' },
+      signal: AbortSignal.timeout(TIMEOUT_MS),
+    });
+    if (!response.ok) return null;
+    const data = (await response.json()) as Record<string, any>;
+    const entry = data?.[recordingMbid] ?? data?.[recordingMbid.toLowerCase()];
+    const release = entry?.release?.caa_release_mbid ?? entry?.release?.mbid;
+    if (typeof release !== 'string' || !UUID.test(release)) return null;
+    const art = `https://coverartarchive.org/release/${release}/front-250`;
+    return (await looksLikeImage(art)) ? art : null;
+  } catch {
+    return null;
+  }
+};
+
+const resolveArt = async (track: Track): Promise<string | null> => {
+  if (track.art && (await looksLikeImage(track.art))) return track.art;
+
+  const lb = await listenbrainzRecordingArt(track.recordingMbid);
+  if (lb) return lb;
+
+  const yt = await youtubeArtwork(track.originUrl);
+  if (yt) return yt;
+
+  const itunes = await itunesArtwork(track.artist, track.track);
+  if (itunes) return itunes;
+
+  return musicbrainzArtwork(track.artist, track.track);
+};
+
 const currentTrack = async (): Promise<Track | null> => {
   const now = await getListens('playing-now');
   let chosen = now.length > 0 ? readListen(now[0]) : null;
@@ -189,12 +308,8 @@ const currentTrack = async (): Promise<Track | null> => {
     }
   }
   if (!chosen) return null;
-  if (!chosen.art) {
-    const result = await youtubeArtwork(chosen.originUrl);
-    if (result.url) chosen = { ...chosen, art: result.url, artReason: 'youtube' };
-    else chosen = { ...chosen, artReason: result.reason };
-  }
-  return chosen;
+  const art = await resolveArt(chosen);
+  return { ...chosen, art };
 };
 
 /** Same markup the page builds, plus bars only while a track plays. */
@@ -211,7 +326,7 @@ const render = (track: Track): string => {
     ? ''
     : `<span class="now-state"><time datetime="${escape(track.playedAt!)}">${escape(formatPlayed(track.playedAt!))}</time></span>`;
 
-  return `<a class="now-player${track.playing ? ' is-playing' : ''}" data-now="${track.playing ? 'playing' : 'live'}" data-art="${track.artReason}" href="${PROFILE}" target="_blank" rel="noopener noreferrer" aria-label="${escape(aria)}"><span class="now-label">${label}</span><span class="now-row"><span class="now-art-wrap">${art}${badge}</span><span class="now-copy"><span class="now-track">${escape(track.track)}</span><span class="now-artist">${escape(track.artist)}</span>${state}</span></span></a>`;
+  return `<a class="now-player${track.playing ? ' is-playing' : ''}" data-now="${track.playing ? 'playing' : 'live'}" href="${PROFILE}" target="_blank" rel="noopener noreferrer" aria-label="${escape(aria)}"><span class="now-label">${label}</span><span class="now-row"><span class="now-art-wrap">${art}${badge}</span><span class="now-copy"><span class="now-track">${escape(track.track)}</span><span class="now-artist">${escape(track.artist)}</span>${state}</span></span></a>`;
 };
 
 const musicFragment = async (url: URL): Promise<string | null> => {
