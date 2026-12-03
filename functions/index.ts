@@ -1,35 +1,32 @@
 /**
- * Live "Last played" for the Now row.
+ * Live now-playing / last-played for the Now row.
  *
- * The page is static; this function runs on a visit to `/` and swaps the
- * contents between the now:music markers for the newest Last.fm scrobble.
- * The fragment is cached for a minute at the edge, so a burst of visits is
- * one API call. If the key is missing or Last.fm fails, the static block
- * stays exactly as built.
- *
- * The deploy builds this with wrangler and `wrangler pages deploy` uploads it
- * alongside dist, so it must stay a plain `onRequest` export.
+ * A visit to `/` runs this function. It reads the public ListenBrainz API —
+ * `playing-now` first, then `listens` only if nothing is playing — and swaps
+ * the contents between the now:music markers. The fragment is cached for 30
+ * seconds at the edge, so a burst of visits is one API call. Nothing runs on a
+ * timer. Any failure serves the static snapshot untouched.
  */
 
-type Env = { LASTFM_API_KEY?: string };
 type Context = {
   request: Request;
-  env: Env;
   next: () => Promise<Response>;
 };
-
-const LASTFM_USER = 'anik91';
-const LASTFM_PROFILE = `https://www.last.fm/user/${LASTFM_USER}`;
-const LASTFM_PLACEHOLDER = '2a96cbd8b46e442fc41c2b86b821562f';
-const CACHE_SECONDS = 60;
-const TIMEOUT_MS = 2_000;
 
 type Track = {
   artist: string;
   track: string;
-  playedAt: string;
+  playedAt: string | null;
   art: string | null;
+  playing: boolean;
 };
+
+const USER = 'anik-amd';
+const PROFILE = `https://listenbrainz.org/user/${USER}`;
+const API = `https://api.listenbrainz.org/1/user/${USER}`;
+const AGENT = 'aniks/1.0 ( https://aniks.pages.dev )';
+const CACHE_SECONDS = 30;
+const TIMEOUT_MS = 2_000;
 
 const escape = (value: string): string =>
   value.replace(
@@ -38,17 +35,8 @@ const escape = (value: string): string =>
       ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char] ?? char,
   );
 
-/** Must match the allowlist in now-art.ts, or the img would 400 and break. */
-const ART_HOST = /^lastfm(?:-img\d?)?\.(?:freetls\.fastly|akamaized)\.net$/;
-const allowedArt = (value: string | null): value is string => {
-  if (!value) return false;
-  try {
-    const url = new URL(value);
-    return url.protocol === 'https:' && ART_HOST.test(url.hostname);
-  } catch {
-    return false;
-  }
-};
+const clean = (value: unknown): string =>
+  typeof value === 'string' ? value.replace(/\s+/g, ' ').trim() : '';
 
 /** Absolute, in the same timezone the build uses, so the two never disagree. */
 const formatPlayed = (iso: string): string =>
@@ -61,78 +49,88 @@ const formatPlayed = (iso: string): string =>
     timeZone: 'Asia/Dhaka',
   }).format(new Date(iso));
 
-const clean = (value: unknown): string =>
-  typeof value === 'string' ? value.replace(/\s+/g, ' ').trim() : '';
-
-const readTrack = async (apiKey: string): Promise<Track | null> => {
-  const url = new URL('https://ws.audioscrobbler.com/2.0/');
-  url.searchParams.set('method', 'user.getrecenttracks');
-  url.searchParams.set('user', LASTFM_USER);
-  url.searchParams.set('api_key', apiKey);
-  url.searchParams.set('format', 'json');
-  url.searchParams.set('limit', '5');
-
-  const response = await fetch(url.toString(), { signal: AbortSignal.timeout(TIMEOUT_MS) });
-  if (!response.ok) return null;
-
-  const data = (await response.json()) as {
-    error?: number;
-    recenttracks?: { track?: unknown };
+type Listen = {
+  listened_at?: number;
+  track_metadata?: {
+    artist_name?: string;
+    track_name?: string;
+    mbid_mapping?: { caa_release_mbid?: string };
+    additional_info?: { release_mbid?: string };
   };
-  if (data.error) return null;
-
-  const raw = data.recenttracks?.track;
-  const list = Array.isArray(raw) ? raw : raw ? [raw] : [];
-
-  // The newest entry can be mid-play and carry no scrobble date. "Last played"
-  // means the newest completed scrobble, so skip anything without one.
-  const entry = list.find((item) => {
-    const uts = Number((item as { date?: { uts?: string } })?.date?.uts);
-    return Number.isFinite(uts) && uts > 0;
-  }) as
-    | {
-        name?: string;
-        artist?: string | { '#text'?: string };
-        date?: { uts?: string };
-        image?: { size?: string; '#text'?: string }[];
-      }
-    | undefined;
-  if (!entry) return null;
-
-  const artist = clean(typeof entry.artist === 'string' ? entry.artist : entry.artist?.['#text']);
-  const track = clean(entry.name);
-  const uts = Number(entry.date?.uts);
-  if (!track || !Number.isFinite(uts) || uts <= 0) return null;
-
-  const images = Array.isArray(entry.image) ? entry.image : [];
-  const art =
-    ['extralarge', 'large', 'medium']
-      .map((size) => images.find((image) => image.size === size)?.['#text'])
-      .find((src) => typeof src === 'string' && src.startsWith('https://') && !src.includes(LASTFM_PLACEHOLDER)) ??
-    null;
-
-  return { artist, track, playedAt: new Date(uts * 1000).toISOString(), art };
 };
 
-/** Same markup the page builds, so one set of styles covers both. */
+const readListen = (entry: Listen): Track | null => {
+  const meta = entry.track_metadata;
+  const artist = clean(meta?.artist_name);
+  const track = clean(meta?.track_name);
+  if (!artist || !track) return null;
+
+  const stamp = Number(entry.listened_at);
+  const playedAt = Number.isFinite(stamp) && stamp > 0 ? new Date(stamp * 1000).toISOString() : null;
+  const release = meta?.mbid_mapping?.caa_release_mbid ?? meta?.additional_info?.release_mbid;
+  const art =
+    typeof release === 'string' && /^[0-9a-f-]{36}$/i.test(release)
+      ? `https://coverartarchive.org/release/${release}/front-250`
+      : null;
+
+  return { artist, track, playedAt, art, playing: !playedAt };
+};
+
+const getListens = async (path: string, params: Record<string, string> = {}): Promise<Listen[]> => {
+  const url = new URL(`${API}/${path}`);
+  for (const [key, value] of Object.entries(params)) url.searchParams.set(key, value);
+
+  const response = await fetch(url.toString(), {
+    headers: { 'user-agent': AGENT, accept: 'application/json' },
+    signal: AbortSignal.timeout(TIMEOUT_MS),
+  });
+  if (!response.ok) throw new Error(`${response.status} from ListenBrainz`);
+
+  const data = (await response.json()) as { payload?: { listens?: Listen[] } };
+  const list = data?.payload?.listens;
+  return Array.isArray(list) ? list : [];
+};
+
+const currentTrack = async (): Promise<Track | null> => {
+  const now = await getListens('playing-now');
+  if (now.length > 0) {
+    const playing = readListen(now[0]);
+    if (playing) return { ...playing, playing: true };
+  }
+
+  const recent = await getListens('listens', { limit: '5' });
+  for (const entry of recent) {
+    const listen = readListen(entry);
+    if (listen?.playedAt) return listen;
+  }
+  return null;
+};
+
+/** Same markup the page builds, plus bars only while a track is playing. */
 const render = (track: Track): string => {
-  const label = `${track.track}${track.artist ? ` by ${track.artist}` : ''}, open my Last.fm profile`;
-  const art = allowedArt(track.art)
+  const label = track.playing ? 'Now playing' : 'Last played';
+  const aria = `${track.track} by ${track.artist}, ${label.toLowerCase()}. Open my ListenBrainz profile`;
+  const art = track.art
     ? `<img class="now-art" src="/now-art?u=${encodeURIComponent(track.art)}" alt="" width="64" height="64" loading="lazy" decoding="async">`
     : `<span class="now-art now-art-empty" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M9 17.5V6l10-2v11.5"/><circle cx="6.5" cy="17.5" r="2.5"/><circle cx="16.5" cy="15.5" r="2.5"/></svg></span>`;
+  const state = track.playing
+    ? ''
+    : `<span class="now-state"><time datetime="${escape(track.playedAt!)}">${escape(formatPlayed(track.playedAt!))}</time></span>`;
+  const bars = track.playing
+    ? '<span class="now-bars" aria-hidden="true"><i></i><i></i><i></i><i></i></span>'
+    : '';
 
-  return `<a class="now-player" data-now="live" href="${LASTFM_PROFILE}" target="_blank" rel="noopener noreferrer" aria-label="${escape(label)}"><span class="now-label">Last played</span><span class="now-row"><span class="now-art-wrap">${art}<span class="now-play" aria-hidden="true"><svg viewBox="0 0 12 12" fill="currentColor" focusable="false"><path d="M3 1.8v8.4L10 6z"/></svg></span></span><span class="now-copy"><span class="now-track">${escape(track.track)}</span>${track.artist ? `<span class="now-artist">${escape(track.artist)}</span>` : ''}<span class="now-state"><time datetime="${escape(track.playedAt)}">${escape(formatPlayed(track.playedAt))}</time></span></span></span></a>`;
+  return `<a class="now-player${track.playing ? ' is-playing' : ''}" data-now="${track.playing ? 'playing' : 'live'}" href="${PROFILE}" target="_blank" rel="noopener noreferrer" aria-label="${escape(aria)}"><span class="now-label">${label}</span><span class="now-row"><span class="now-art-wrap">${art}<span class="now-play" aria-hidden="true"><svg viewBox="0 0 12 12" fill="currentColor" focusable="false"><path d="M3 1.8v8.4L10 6z"/></svg></span></span><span class="now-copy"><span class="now-track">${escape(track.track)}</span><span class="now-artist">${escape(track.artist)}</span>${state}</span>${bars}</span></a>`;
 };
 
-/** The minute-old fragment, or a fresh one from Last.fm. */
-const musicFragment = async (apiKey: string, url: URL): Promise<string | null> => {
+const musicFragment = async (url: URL): Promise<string | null> => {
   const cache = caches.default;
   const cacheKey = new Request(new URL('/__now-music', url).toString(), { method: 'GET' });
 
   const hit = await cache.match(cacheKey);
   if (hit) return hit.text();
 
-  const track = await readTrack(apiKey);
+  const track = await currentTrack();
   if (!track) return null;
 
   const fragment = render(track);
@@ -147,7 +145,7 @@ const musicFragment = async (apiKey: string, url: URL): Promise<string | null> =
   return fragment;
 };
 
-export const onRequest = async ({ request, env, next }: Context): Promise<Response> => {
+export const onRequest = async ({ request, next }: Context): Promise<Response> => {
   const url = new URL(request.url);
   if (request.method !== 'GET' || url.pathname !== '/') return next();
 
@@ -155,29 +153,30 @@ export const onRequest = async ({ request, env, next }: Context): Promise<Respon
   if (!response.headers.get('content-type')?.includes('text/html')) return response;
 
   let html = await response.text();
-  let live = false;
-  let reason = 'no-key';
+  let state = 'static';
+  let reason = 'no-listen';
 
-  if (env.LASTFM_API_KEY) {
-    try {
-      const fragment = await musicFragment(env.LASTFM_API_KEY, url);
-      if (fragment) {
-        reason = 'no-track';
-        const patched = html.replace(
-          /<!--now:music-->[\s\S]*?<!--\/now:music-->/,
-          `<!--now:music-->${fragment}<!--/now:music-->`,
-        );
-        live = patched !== html;
-        reason = live ? 'live' : 'no-block';
+  try {
+    const fragment = await musicFragment(url);
+    if (fragment) {
+      const patched = html.replace(
+        /<!--now:music-->[\s\S]*?<!--\/now:music-->/,
+        `<!--now:music-->${fragment}<!--/now:music-->`,
+      );
+      if (patched !== html) {
         html = patched;
+        state = fragment.includes('data-now="playing"') ? 'playing' : 'live';
+        reason = state;
       }
-    } catch {
-      // A broken edge call must never take the page down: keep the snapshot.
-      reason = 'error';
     }
+  } catch {
+    // A broken edge call must never take the page down: keep the snapshot.
+    reason = 'error';
   }
 
-  // Proof for the deploy smoke test that the function ran, live or fallback.
+  if (state === 'static') {
+    html = html.replace('<a class="now-player"', '<a class="now-player" data-now="static"');
+  }
   html = html.replace('</body>', '<!--now:edge--></body>');
 
   const headers = new Headers(response.headers);
@@ -185,7 +184,7 @@ export const onRequest = async ({ request, env, next }: Context): Promise<Respon
   headers.delete('content-encoding');
   headers.delete('etag');
   headers.set('cache-control', 'public, max-age=0, must-revalidate');
-  headers.set('x-now', live ? 'live' : 'static');
+  headers.set('x-now', state);
   headers.set('x-now-reason', reason);
 
   return new Response(html, { status: response.status, headers });

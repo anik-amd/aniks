@@ -600,6 +600,54 @@
     letter-spacing: 0.02em;
   }
 
+  /* Playing is the one moment the accent takes the label and the bars move. */
+  .now-player.is-playing .now-label {
+    color: var(--accent);
+    text-decoration-color: var(--accent);
+  }
+
+  .now-bars {
+    display: flex;
+    align-items: flex-end;
+    gap: 2px;
+    height: 0.9rem;
+    flex: none;
+    margin-left: 0.1rem;
+  }
+
+  .now-bars i {
+    width: 2.5px;
+    height: 35%;
+    border-radius: 2px;
+    background-color: var(--accent);
+    transform-origin: bottom;
+    animation: now-equalize 900ms ease-in-out infinite alternate;
+  }
+
+  .now-bars i:nth-child(2) {
+    height: 65%;
+    animation-delay: -300ms;
+  }
+
+  .now-bars i:nth-child(3) {
+    height: 45%;
+    animation-delay: -600ms;
+  }
+
+  .now-bars i:nth-child(4) {
+    height: 80%;
+    animation-delay: -150ms;
+  }
+
+  @keyframes now-equalize {
+    from {
+      transform: scaleY(0.35);
+    }
+    to {
+      transform: scaleY(1);
+    }
+  }
+
   /*
    * The transport sits on the art's corner, so the block reads as music before
    * anything is hovered. It is decorative: the whole player is the link.
@@ -1022,6 +1070,10 @@
     .now-play,
     .now-label {
       transition: none;
+    }
+
+    .now-bars i {
+      animation: none;
     }
   }
 }
