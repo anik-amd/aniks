@@ -106,14 +106,14 @@ const youtubeArtwork = async (origin: string | null): Promise<{ url: string | nu
         'user-agent': AGENT,
         origin: 'https://music.youtube.com',
         'x-goog-api-format-version': '1',
-        'x-youtube-client-name': '67',
-        'x-youtube-client-version': '1.20260213.01.00',
+        'x-youtube-client-name': '1',
+        'x-youtube-client-version': '2.20261101.01.00',
       },
       body: JSON.stringify({
         context: {
           client: {
-            clientName: 'WEB_REMIX',
-            clientVersion: '1.20260213.01.00',
+            clientName: 'WEB',
+            clientVersion: '2.20261101.01.00',
             hl: 'en',
             gl: 'US',
           },
