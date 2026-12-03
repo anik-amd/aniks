@@ -30,6 +30,7 @@ const API = `${ROOT}/user/${USER}`;
 const AGENT = 'aniks/1.0 ( https://aniks.pages.dev )';
 const CACHE_SECONDS = 30;
 const PLAYING_CACHE_SECONDS = 5;
+const STALE_PLAYING_MS = 8 * 60 * 1000;
 const TIMEOUT_MS = 4_000;
 const UUID = /^[0-9a-f-]{36}$/i;
 
@@ -339,20 +340,70 @@ const resolveArt = async (url: URL, track: Track): Promise<string | null> => {
   return readCachedArt(url, track);
 };
 
+const playingSeenKey = (url: URL, track: Track): Request =>
+  new Request(
+    new URL(`/__now-playing-seen?t=${encodeURIComponent(`${track.artist}:::${track.track}`.toLowerCase())}`, url).toString(),
+    { method: 'GET' },
+  );
+
+const readPlayingSeen = async (url: URL, track: Track): Promise<number | null> => {
+  try {
+    const hit = await caches.default.match(playingSeenKey(url, track));
+    if (!hit) return null;
+    const value = Number((await hit.text()).trim());
+    return Number.isFinite(value) && value > 0 ? value : null;
+  } catch {
+    return null;
+  }
+};
+
+const writePlayingSeen = async (url: URL, track: Track, seenAt: number): Promise<void> => {
+  try {
+    await caches.default.put(
+      playingSeenKey(url, track),
+      new Response(String(seenAt), { headers: { 'Cache-Control': 'public, max-age=1800' } }),
+    );
+  } catch {
+    // stale guard is best-effort
+  }
+};
+
+const stalePlaying = async (url: URL, track: Track): Promise<boolean> => {
+  const now = Date.now();
+  const seen = await readPlayingSeen(url, track);
+  if (seen === null) {
+    await writePlayingSeen(url, track, now);
+    return false;
+  }
+  if (now - seen <= STALE_PLAYING_MS) return false;
+  return true;
+};
+
 const currentTrack = async (url: URL): Promise<Track | null> => {
   const now = await getListens('playing-now');
-  let chosen = now.length > 0 ? readListen(now[0]) : null;
+  const playing = now.length > 0 ? readListen(now[0]) : null;
+
+  let chosen: Track | null = playing;
+  if (chosen?.playing && (await stalePlaying(url, chosen))) {
+    chosen = null;
+  }
 
   if (!chosen) {
     const recent = await getListens('listens', { limit: '5' });
     for (const entry of recent) {
       const listen = readListen(entry);
-      if (listen?.playedAt) {
+      if (!listen?.playedAt) continue;
+      if (!chosen || (playing && listen.artist === playing.artist && listen.track === playing.track)) {
         chosen = listen;
-        break;
+        if (playing && listen.artist === playing.artist && listen.track === playing.track) break;
       }
     }
+    if (!chosen && playing) {
+      // Stale now-playing with no recent match: show it as last seen, not actively playing.
+      chosen = { ...playing, playing: false, playedAt: null };
+    }
   }
+
   if (!chosen) return null;
   const art = await resolveArt(url, chosen);
   return { ...chosen, art };
@@ -368,9 +419,9 @@ const render = (track: Track): string => {
   const badge = track.playing
     ? '<span class="now-play is-playing" aria-hidden="true"><i></i><i></i><i></i></span>'
     : '<span class="now-play" aria-hidden="true"><svg viewBox="0 0 12 12" fill="currentColor" focusable="false"><path d="M3 1.8v8.4L10 6z"/></svg></span>';
-  const state = track.playing
+  const state = track.playing || !track.playedAt
     ? ''
-    : `<span class="now-state"><time datetime="${escape(track.playedAt!)}">${escape(formatPlayed(track.playedAt!))}</time></span>`;
+    : `<span class="now-state"><time datetime="${escape(track.playedAt)}">${escape(formatPlayed(track.playedAt))}</time></span>`;
 
   return `<a class="now-player${track.playing ? ' is-playing' : ''}" data-now="${track.playing ? 'playing' : 'live'}" href="${PROFILE}" target="_blank" rel="noopener noreferrer" aria-label="${escape(aria)}"><span class="now-label">${label}</span><span class="now-row"><span class="now-art-wrap">${art}${badge}</span><span class="now-copy"><span class="now-track">${escape(track.track)}</span><span class="now-artist">${escape(track.artist)}</span>${state}</span></span></a>`;
 };
