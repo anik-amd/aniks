@@ -72,13 +72,14 @@ CSS equalizer bars. Otherwise the line says "Last played" with the time. If List
 the static block is served untouched. The function writes `data-now` = `playing|live|static` and
 appends `<!--now:edge-->` so the deploy smoke test can prove it ran.
 
-`functions/now-art.ts` proxies album art from the Cover Art Archive so the browser still loads
-images only from our origin. It accepts only `coverartarchive.org`, caches for a day, and
-refuses anything over 1 MB. Tracks with no art in the archive show the music-note placeholder.
+`functions/now-art.ts` proxies the artwork url so the browser still loads images only from our
+origin. It accepts Cover Art Archive and the googleusercontent hosts YouTube Music returns,
+caches for a day, and refuses anything over 1 MB.
 
-If a listen has a recording id but no release id, the function asks the public recording
-metadata endpoint for one. Fully unmapped tracks need a token-gated name lookup; setting
-`LISTENBRAINZ_TOKEN` in the Pages environment enables that fallback, but nothing requires it.
+For listens submitted by YouTube Music clients, `origin_url` carries the video id. The edge
+asks the same `/youtubei/v1/player` endpoint Limusic and Metrolist use and takes the artwork
+url from `videoDetails.thumbnail.thumbnails` — no key, and no url constructed by guessing.
+The `=wN-hN` suffix is resized the same way those apps do.
 
 Both deploy jobs check the repository out, because `wrangler pages deploy` bundles
 `functions/` from the working directory. CI runs `wrangler pages functions build` before
