@@ -292,9 +292,17 @@
   }
 
   .name-text {
+    position: relative;
     display: inline-block;
-    /* Same shape as the ListenBrainz username flash: brief muted tone, then rest. */
-    animation: light-sweep 12s ease-in-out 3.6s infinite;
+    padding-left: 1.3rem;
+  }
+
+  /* First load only: a colour-only flash passes across the letters once.
+     Nothing translates, and nothing repeats. */
+  .letter {
+    display: inline-block;
+    animation: light-sweep 2s ease-in 1 both;
+    animation-delay: calc(0.1s + var(--i, 0) * 0.1s);
   }
 
   @keyframes light-sweep {
@@ -311,21 +319,15 @@
     }
   }
 
-  /* Each letter waits for the rule to pass, then settles in. Transform only: the
-     name is painted from the first frame, so it never blocks first contentful paint. */
-  .letter {
-    display: inline-block;
-    animation: letter-in 200ms ease-out forwards;
-    animation-delay: calc(0.36s + var(--i, 0) * 0.113s);
-  }
-
-  @keyframes letter-in {
-    from {
-      transform: translateY(0.1em);
-    }
-    to {
-      transform: none;
-    }
+  /* The thick left rule stays put; no sweep, no pulse. */
+  .name-text::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 0.02em;
+    width: 6px;
+    height: 0.84em;
+    background-color: var(--accent);
   }
 
   .lead {
@@ -1090,7 +1092,7 @@
       animation: none;
     }
 
-    .name-text {
+    .name-text::before {
       animation: none;
     }
 
