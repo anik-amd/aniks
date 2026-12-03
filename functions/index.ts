@@ -61,7 +61,11 @@ type Listen = {
     artist_name?: string;
     track_name?: string;
     mbid_mapping?: { caa_release_mbid?: string };
-    additional_info?: { release_mbid?: string; recording_mbid?: string };
+    additional_info?: {
+      release_mbid?: string;
+      recording_mbid?: string;
+      origin_url?: string;
+    };
   };
 };
 
@@ -70,6 +74,19 @@ const caaUrl = (release: unknown): string | null =>
   typeof release === 'string' && UUID.test(release)
     ? `https://coverartarchive.org/release/${release}/front-250`
     : null;
+
+/** YouTube Music listens carry the video url but no MusicBrainz id. */
+const youtubeArt = (origin: unknown): string | null => {
+  if (typeof origin !== 'string') return null;
+  try {
+    const url = new URL(origin);
+    const id =
+      url.hostname === 'youtu.be' ? url.pathname.slice(1) : url.searchParams.get('v') ?? '';
+    return /^[A-Za-z0-9_-]{11}$/.test(id) ? `https://i.ytimg.com/vi/${id}/mqdefault.jpg` : null;
+  } catch {
+    return null;
+  }
+};
 
 const readListen = (entry: Listen): Track | null => {
   const meta = entry.track_metadata;
@@ -81,13 +98,14 @@ const readListen = (entry: Listen): Track | null => {
   const playedAt = Number.isFinite(stamp) && stamp > 0 ? new Date(stamp * 1000).toISOString() : null;
   const release = meta?.mbid_mapping?.caa_release_mbid ?? meta?.additional_info?.release_mbid;
   const recording = meta?.mbid_mapping?.recording_mbid ?? meta?.additional_info?.recording_mbid;
+  const youtube = youtubeArt(meta?.additional_info?.origin_url);
 
   return {
     artist,
     track,
     playedAt,
-    art: caaUrl(release),
-    artReason: release ? 'listen' : 'none',
+    art: caaUrl(release) ?? youtube,
+    artReason: release ? 'listen' : youtube ? 'youtube' : 'none',
     recordingMbid: typeof recording === 'string' && UUID.test(recording) ? recording : null,
     playing: !playedAt,
   };
@@ -157,9 +175,7 @@ const fillArt = async (track: Track, token?: string): Promise<Track> => {
         payload.metadata?.release?.caa_release_mbid ??
         payload.release_mbid,
     );
-    return art
-      ? { ...track, art, artReason: 'lookup' }
-      : { ...track, artReason: `lookup-keys:${Object.keys(payload).join(',')}` };
+    return art ? { ...track, art, artReason: 'lookup' } : { ...track, artReason: 'lookup-empty' };
   } catch {
     return { ...track, artReason: 'lookup-error' };
   }

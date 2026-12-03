@@ -9,7 +9,7 @@
 
 type Context = { request: Request };
 
-const HOST = 'coverartarchive.org';
+const HOSTS = new Set(['coverartarchive.org', 'i.ytimg.com']);
 const MAX_BYTES = 1_000_000;
 const TIMEOUT_MS = 12_000;
 
@@ -39,7 +39,7 @@ export const onRequest = async ({ request }: Context): Promise<Response> => {
   } catch {
     return new Response('bad image', { status: 400 });
   }
-  if (source.protocol !== 'https:' || source.hostname !== HOST) {
+  if (source.protocol !== 'https:' || !HOSTS.has(source.hostname)) {
     return new Response('blocked host', { status: 400 });
   }
 

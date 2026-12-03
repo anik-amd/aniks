@@ -72,9 +72,10 @@ CSS equalizer bars. Otherwise the line says "Last played" with the time. If List
 the static block is served untouched. The function writes `data-now` = `playing|live|static` and
 appends `<!--now:edge-->` so the deploy smoke test can prove it ran.
 
-`functions/now-art.ts` proxies album art from the Cover Art Archive so the browser still loads
-images only from our origin. It accepts only `coverartarchive.org`, caches for a day, and
-refuses anything over 1 MB. Tracks with no MusicBrainz ID show the music-note placeholder.
+`functions/now-art.ts` proxies album art so the browser still loads images only from our origin.
+It accepts only Cover Art Archive and YouTube's thumbnail host, caches for a day, and refuses
+anything over 1 MB. YouTube Music listens have no MusicBrainz id, so their video thumbnail is
+the art.
 
 If a listen has a recording id but no release id, the function asks the public recording
 metadata endpoint for one. Fully unmapped tracks need a token-gated name lookup; setting
