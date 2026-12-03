@@ -487,6 +487,7 @@
 
   /* Two groups, each a tiny label over its content, so their tops line up. */
   .now-music {
+    flex: 1 1 auto;
     min-width: 0;
   }
 
@@ -600,6 +601,49 @@
     letter-spacing: 0.02em;
   }
 
+  /* Playing is the one moment the accent takes the label and the bars move. */
+  .now-player.is-playing .now-label {
+    color: var(--accent);
+    text-decoration-color: var(--accent);
+  }
+
+  /* The badge swaps its triangle for a small pulse while a track plays. */
+  .now-play.is-playing {
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    gap: 1.5px;
+    padding-bottom: 4px;
+  }
+
+  .now-play.is-playing i {
+    width: 2px;
+    height: 45%;
+    border-radius: 2px;
+    background-color: var(--accent);
+    transform-origin: bottom;
+    animation: now-equalize 900ms ease-in-out infinite alternate;
+  }
+
+  .now-play.is-playing i:nth-child(2) {
+    height: 80%;
+    animation-delay: -300ms;
+  }
+
+  .now-play.is-playing i:nth-child(3) {
+    height: 55%;
+    animation-delay: -600ms;
+  }
+
+  @keyframes now-equalize {
+    from {
+      transform: scaleY(0.35);
+    }
+    to {
+      transform: scaleY(1);
+    }
+  }
+
   /*
    * The transport sits on the art's corner, so the block reads as music before
    * anything is hovered. It is decorative: the whole player is the link.
@@ -630,6 +674,11 @@
     background-color: var(--accent);
     border-color: var(--accent);
     color: var(--bg);
+  }
+
+  .now-player:hover .now-play.is-playing i,
+  .now-player:focus-visible .now-play.is-playing i {
+    background-color: var(--bg);
   }
 
   /*
@@ -1022,6 +1071,10 @@
     .now-play,
     .now-label {
       transition: none;
+    }
+
+    .now-play.is-playing i {
+      animation: none;
     }
   }
 }

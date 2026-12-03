@@ -165,15 +165,16 @@ jobs:
           body=""
           for attempt in $(seq 1 12); do
             body=$(curl -fsS "$url" || true)
-            if echo "$body" | grep -q 'data-theme-cycle' && echo "$body" | grep -q 'now:edge'; then
+            if echo "$body" | grep -q 'data-theme-cycle' && echo "$body" | grep -q 'now:edge' && echo "$body" | grep -q 'data-now='; then
               echo "production serves the new build (attempt ${attempt})"
               break
             fi
             sleep 5
           done
           echo "$body" | grep -q 'data-theme-cycle' || { echo "production still serves an old build"; exit 1; }
-          # now:edge is written by functions/index.ts, so this proves the edge ran.
+          # now:edge and data-now are written by functions/index.ts, so this proves it ran.
           echo "$body" | grep -q 'now:edge' || { echo "the Now function did not run"; exit 1; }
+          echo "$body" | grep -q 'data-now=' || { echo "the Now function wrote no state"; exit 1; }
           code=$(curl -s -o /dev/null -w "%{http_code}" "https://aniks.pages.dev/not-a-real-page?smoke=${GITHUB_RUN_ID}")
           [ "$code" = "404" ] || { echo "unknown path returned ${code}, expected 404"; exit 1; }
           echo "production looks alive"
