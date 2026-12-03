@@ -292,9 +292,23 @@
   }
 
   .name-text {
-    position: relative;
     display: inline-block;
-    padding-left: 1.3rem;
+    /* Same shape as the ListenBrainz username flash: brief muted tone, then rest. */
+    animation: light-sweep 12s ease-in-out 3.6s infinite;
+  }
+
+  @keyframes light-sweep {
+    0%,
+    9%,
+    100% {
+      color: var(--text);
+    }
+    3% {
+      color: var(--muted);
+    }
+    6% {
+      color: var(--text);
+    }
   }
 
   /* Each letter waits for the rule to pass, then settles in. Transform only: the
@@ -311,64 +325,6 @@
     }
     to {
       transform: none;
-    }
-  }
-
-  /* First the rule crosses the name once to unveil it, then it rests and pulses. */
-  .name-text::before {
-    content: '';
-    position: absolute;
-    left: 0;
-    top: 0.02em;
-    width: 6px;
-    height: 0.84em;
-    background-color: var(--accent);
-    animation:
-      sweep 2.8s linear 0.3s 1 both,
-      pulse 4.2s ease-in-out 3.1s infinite;
-  }
-
-  @keyframes sweep {
-    0% {
-      left: 0;
-      opacity: 0;
-    }
-    8% {
-      opacity: 1;
-    }
-    40% {
-      left: calc(100% + 0.925rem);
-      opacity: 1;
-    }
-    48% {
-      left: calc(100% + 0.925rem);
-      opacity: 0;
-    }
-    50% {
-      left: 0;
-      opacity: 0;
-    }
-    66% {
-      left: 0;
-      opacity: 0;
-    }
-    88% {
-      left: 0;
-      opacity: 1;
-    }
-    100% {
-      left: 0;
-      opacity: 1;
-    }
-  }
-
-  @keyframes pulse {
-    0%,
-    100% {
-      opacity: 1;
-    }
-    50% {
-      opacity: 0.2;
     }
   }
 
@@ -1134,7 +1090,7 @@
       animation: none;
     }
 
-    .name-text::before {
+    .name-text {
       animation: none;
     }
 

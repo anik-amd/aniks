@@ -120,8 +120,9 @@ the pull request is merged and the same build ships. Never ship unreviewed work.
 - Links sit in a wrapped row with generous gaps and no separator glyph; underlines use
   the accent.
 - Motion is CSS only: a 320ms colour fade on theme change, a 180ms icon swap, a short
-  staggered entrance on first paint, and a 200ms lift on covers. Everything is disabled
-  under `prefers-reduced-motion`.
+  staggered entrance on first paint, a 200ms lift on covers, 12s `light-sweep` colour flash on
+  the name, and equalizer bars only while a track plays. Everything is disabled under
+  `prefers-reduced-motion`.
 
 ## SEO invariants
 
