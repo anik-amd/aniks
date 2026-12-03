@@ -130,8 +130,8 @@ if (existsSync(path('index.html'))) {
     const close = html.indexOf('<!--/now:music-->');
     if (open === -1 || close === -1 || close < open) {
       fail('now:music markers missing, the live swap has nowhere to land');
-    } else if (!/<a\b[^>]*href="https:\/\/www\.last\.fm\//.test(html.slice(open, close))) {
-      fail('now:music block has no Last.fm link');
+    } else if (!/<a\b[^>]*href="https:\/\/listenbrainz\.org\/user\/anik-amd"/.test(html.slice(open, close))) {
+      fail('now:music block has no ListenBrainz link');
     }
     if (snapshot.music.playedAt) {
       expect(/<time datetime="[^"]+"/, 'music timestamp missing');
@@ -164,11 +164,6 @@ if (existsSync(path('index.html'))) {
     else if (statSync(path(src.slice(1))).size > 200_000) fail(`cover too large: ${src}`);
   }
   if (hasCovers && images.length === 0) fail('book covers missing');
-
-  // The key is a build secret, never page content.
-  if (process.env.LASTFM_API_KEY && html.includes(process.env.LASTFM_API_KEY)) {
-    fail('LASTFM_API_KEY leaked into the build');
-  }
 
   // Weight budget
   const bytes = Buffer.byteLength(html);

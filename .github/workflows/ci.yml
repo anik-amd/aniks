@@ -42,8 +42,6 @@ jobs:
       # live data without committing anything.
       - name: Refresh the Now snapshot
         if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
-        env:
-          LASTFM_API_KEY: ${{ secrets.LASTFM_API_KEY }}
         run: node scripts/fetch-activity.mjs
 
       # No lockfile yet, so install rather than ci. Swap to `npm ci` once
