@@ -17,7 +17,7 @@ Markdown blog and project pages are planned.
   `public/fonts/` with their OFL licences. Nothing is fetched from a font CDN and no third
   family is added. Raster assets are `public/og.png` and the cover thumbnails in
   `public/covers/`. Covers are downloaded by the weekly snapshot, named by content hash and
-  never hotlinked from Goodreads or Last.fm.
+  never hotlinked from Goodreads, ListenBrainz or the Cover Art Archive.
 
 ## Stack
 
@@ -46,10 +46,10 @@ Links and copy live in `src/consts.ts`. Adding a link means editing that file, n
 
 ## Now snapshot
 
-The Now section reads `src/data/activity.json`; nothing fetches Last.fm or Goodreads during
+The Now section reads `src/data/activity.json`; nothing fetches ListenBrainz or Goodreads during
 a build. `scripts/fetch-activity.mjs` refreshes the file weekly from CI (Mondays 05:17 UTC,
-plus manual dispatch), using `LASTFM_API_KEY` from the Actions secrets. Goodreads has no
-usable feed any more, so the script reads its profile page; Last.fm is read through its API.
+plus manual dispatch). Goodreads has no usable feed any more, so the script reads its profile
+page; music comes from the public ListenBrainz listens endpoint for `anik-amd`, with no key.
 The script never fails a run — a blocked or broken source leaves the previous snapshot in
 place.
 
@@ -63,16 +63,17 @@ deploys the bytes it commits.
 
 ## Live track
 
-`functions/index.ts` is a Pages Function on `/`. On a visit it reads Last.fm with
-`LASTFM_API_KEY` and swaps the contents between the `now:music` markers, caching the
-fragment for 60 seconds at the edge. Nothing runs on a timer; a visit is the trigger. If
-the key is missing, Last.fm errors, or the request is not the homepage, the static block
-is served untouched and `x-now: static` says so. The function also appends `<!--now:edge-->`
-so the deploy smoke test can prove it ran.
+`functions/index.ts` is a Pages Function on `/`. On a visit it reads ListenBrainz — `playing-now`
+first, then `listens` unless something is playing — and swaps the block between the `now:music`
+markers, caching the fragment for 30 seconds at the edge. Nothing runs on a timer; a visit is
+the trigger. A playing track says "Now playing" and shows four CSS equalizer bars; otherwise
+the line says "Last played" with the time. If ListenBrainz fails or the request is not the
+homepage, the static block is served untouched. The function writes `data-now` =
+`playing|live|static` and appends `<!--now:edge-->` so the deploy smoke test can prove it ran.
 
-`functions/now-art.ts` proxies the live track's album art so the browser still loads images
-only from our origin. It accepts Last.fm image hosts only, caches for a day, and refuses
-anything over 1 MB.
+`functions/now-art.ts` proxies album art from the Cover Art Archive so the browser still loads
+images only from our origin. It accepts only `coverartarchive.org`, caches for a day, and
+refuses anything over 1 MB. Tracks with no MusicBrainz ID show the music-note placeholder.
 
 Both deploy jobs check the repository out, because `wrangler pages deploy` bundles
 `functions/` from the working directory. CI runs `wrangler pages functions build` before
@@ -110,7 +111,7 @@ the pull request is merged and the same build ships. Never ship unreviewed work.
   the page's one full-bleed field of colour (`--panel`), opened by an accent quotation mark.
 - Now is a coda to the intro, not a section: it starts close to the bio and stays one
   left-aligned cluster of two groups, each a tiny 11px sentence-case label over its
-  content. The labels are also the exits — "Last played" opens the Last.fm profile (the
+  content. The labels are also the exits — "Last played" opens the ListenBrainz profile (the
   whole player does), "Reading" opens the Goodreads shelf — so there is no separate
   "See more" link. A lone book shows its cover, title and author; two or three show
   covers only and scroll sideways. Album art and covers share one shadow token and read

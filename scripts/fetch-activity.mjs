@@ -6,23 +6,23 @@
  * never break a deploy. Covers are self-hosted, named by content hash, and
  * pruned when nothing references them any more.
  *
- *   LASTFM_API_KEY=... node scripts/fetch-activity.mjs
+ *   node scripts/fetch-activity.mjs
  */
 import { createHash } from 'node:crypto';
 import { mkdir, readFile, readdir, rm, writeFile } from 'node:fs/promises';
 
 const FILE = new URL('../src/data/activity.json', import.meta.url);
 const COVERS = new URL('../public/covers/', import.meta.url);
-const LASTFM_USER = 'anik91';
+const LB_USER = 'anik-amd';
 const GOODREADS_PROFILE = 'https://www.goodreads.com/anik_amd';
 const GOODREADS_ORIGIN = 'https://www.goodreads.com';
 const MAX_BOOKS = 3;
 const TIMEOUT_MS = 20_000;
 const MAX_IMAGE_BYTES = 400_000;
-// Last.fm serves this image when a track has no artwork.
-const LASTFM_PLACEHOLDER = '2a96cbd8b46e442fc41c2b86b821562f';
 const UA =
   'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
+// ListenBrainz requires an identifying user-agent on every request.
+const LB_UA = 'aniks/1.0 ( https://aniks.pages.dev )';
 
 const log = (message) => console.log(message);
 const warn = (message) => console.warn(`warning: ${message}`);
@@ -134,41 +134,38 @@ const readBooks = async () => {
   return found;
 };
 
-const readMusic = async (apiKey) => {
-  const url = new URL('https://ws.audioscrobbler.com/2.0/');
-  url.searchParams.set('method', 'user.getrecenttracks');
-  url.searchParams.set('user', LASTFM_USER);
-  url.searchParams.set('api_key', apiKey);
-  url.searchParams.set('format', 'json');
+const readMusic = async () => {
+  const url = new URL(`https://api.listenbrainz.org/1/user/${LB_USER}/listens`);
   url.searchParams.set('limit', '5');
 
-  const response = await fetch(url, { signal: AbortSignal.timeout(TIMEOUT_MS) });
-  if (!response.ok) throw new Error(`${response.status} from last.fm`);
+  const response = await fetch(url.toString(), {
+    headers: { 'user-agent': LB_UA, accept: 'application/json' },
+    signal: AbortSignal.timeout(TIMEOUT_MS),
+  });
+  if (!response.ok) throw new Error(`${response.status} from ListenBrainz`);
 
   const data = await response.json();
-  if (data.error) throw new Error(`last.fm said: ${data.message}`);
+  const list = Array.isArray(data?.payload?.listens) ? data.payload.listens : [];
+  const entry = list.find((item) => Number(item?.listened_at) > 0);
+  if (!entry) throw new Error('ListenBrainz returned no recent listen');
 
-  const raw = data?.recenttracks?.track;
-  const list = Array.isArray(raw) ? raw : raw ? [raw] : [];
-  // The newest entry may be a track that is still playing, which has no
-  // scrobble date yet. "Last played" means the newest completed scrobble.
-  const track = list.find((entry) => Number(entry?.date?.uts) > 0) ?? list[0];
-  if (!track) throw new Error('last.fm returned no recent track');
+  const meta = entry.track_metadata ?? {};
+  const track = clean(meta.track_name);
+  const artist = clean(meta.artist_name);
+  if (!track || !artist) throw new Error('ListenBrainz returned a listen without a name');
 
-  const artist = typeof track.artist === 'string' ? track.artist : track.artist?.['#text'];
-  if (!track.name || !artist) throw new Error('last.fm returned a track without a name');
+  // Cover Art Archive is keyed by MusicBrainz release IDs carried in the listen.
+  const release = meta.mbid_mapping?.caa_release_mbid ?? meta.additional_info?.release_mbid;
+  const image =
+    typeof release === 'string' && /^[0-9a-f-]{36}$/i.test(release)
+      ? `https://coverartarchive.org/release/${release}/front-250`
+      : '';
 
-  const images = Array.isArray(track.image) ? track.image : [];
-  const artwork = ['extralarge', 'large', 'medium']
-    .map((size) => images.find((entry) => entry.size === size)?.['#text'])
-    .find((src) => src && !src.includes(LASTFM_PLACEHOLDER));
-
-  const played = Number(track.date?.uts);
   return {
-    artist: clean(String(artist)),
-    track: clean(String(track.name)),
-    playedAt: Number.isFinite(played) && played > 0 ? new Date(played * 1000).toISOString() : null,
-    image: artwork ?? '',
+    artist,
+    track,
+    playedAt: new Date(Number(entry.listened_at) * 1000).toISOString(),
+    image,
   };
 };
 
@@ -194,21 +191,17 @@ const pruneCovers = async (keep) => {
 const previous = await readSnapshot();
 
 let music = previous?.music ?? null;
-if (process.env.LASTFM_API_KEY) {
-  music = await readMusic(process.env.LASTFM_API_KEY).catch((error) => {
-    warn(`music: ${error.message}`);
-    return previous?.music ?? null;
-  });
-} else {
-  warn('music: LASTFM_API_KEY is not set, keeping the previous track');
-}
+music = await readMusic().catch((error) => {
+  warn(`music: ${error.message}`);
+  return previous?.music ?? null;
+});
 
 if (music?.image) {
   music.art = await storeImage(music.image, 'art');
-  delete music.image;
 } else if (music && music.art === undefined) {
   music.art = null;
 }
+if (music) delete music.image;
 
 const rawBooks = await readBooks().catch((error) => {
   warn(`books: ${error.message}`);
