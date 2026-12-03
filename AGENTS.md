@@ -119,10 +119,10 @@ the pull request is merged and the same build ships. Never ship unreviewed work.
   besides `og.png`, and the quote stays the page's only full-bleed panel.
 - Links sit in a wrapped row with generous gaps and no separator glyph; underlines use
   the accent.
-- Motion is CSS only: a 320ms colour fade on theme change, a 180ms icon swap, a short
-  staggered entrance on first paint, a 200ms lift on covers, 12s `light-sweep` colour flash on
-  the name, and equalizer bars only while a track plays. Everything is disabled under
-  `prefers-reduced-motion`.
+- Motion is CSS only: a 320ms colour fade on theme change, a 180ms icon swap, a rule sweep
+  across the name on first paint, a per-letter colour-only `light-sweep` (ListenBrainz flair,
+  2s with 0.1s stagger), a 200ms lift on covers, and equalizer bars only while a track plays.
+  Everything is disabled under `prefers-reduced-motion`.
 
 ## SEO invariants
 
