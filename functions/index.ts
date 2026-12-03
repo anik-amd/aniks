@@ -278,22 +278,68 @@ const listenbrainzRecordingArt = async (recordingMbid: string | null): Promise<s
   }
 };
 
-const resolveArt = async (track: Track): Promise<string | null> => {
-  if (track.art && (await looksLikeImage(track.art))) return track.art;
+const artCacheKey = (url: URL, track: Track): Request =>
+  new Request(
+    new URL(`/__now-art-cache?t=${encodeURIComponent(`${track.artist}:::${track.track}`.toLowerCase())}`, url).toString(),
+    { method: 'GET' },
+  );
 
-  const lb = await listenbrainzRecordingArt(track.recordingMbid);
-  if (lb) return lb;
-
-  const yt = await youtubeArtwork(track.originUrl);
-  if (yt) return yt;
-
-  const itunes = await itunesArtwork(track.artist, track.track);
-  if (itunes) return itunes;
-
-  return musicbrainzArtwork(track.artist, track.track);
+const readCachedArt = async (url: URL, track: Track): Promise<string | null> => {
+  try {
+    const hit = await caches.default.match(artCacheKey(url, track));
+    if (!hit) return null;
+    const value = (await hit.text()).trim();
+    return value || null;
+  } catch {
+    return null;
+  }
 };
 
-const currentTrack = async (): Promise<Track | null> => {
+const writeCachedArt = async (url: URL, track: Track, art: string): Promise<void> => {
+  try {
+    await caches.default.put(
+      artCacheKey(url, track),
+      new Response(art, { headers: { 'Cache-Control': 'public, max-age=86400' } }),
+    );
+  } catch {
+    // cache miss is tolerable
+  }
+};
+
+const resolveArt = async (url: URL, track: Track): Promise<string | null> => {
+  if (track.art && (await looksLikeImage(track.art))) {
+    await writeCachedArt(url, track, track.art);
+    return track.art;
+  }
+
+  const lb = await listenbrainzRecordingArt(track.recordingMbid);
+  if (lb) {
+    await writeCachedArt(url, track, lb);
+    return lb;
+  }
+
+  const yt = await youtubeArtwork(track.originUrl);
+  if (yt) {
+    await writeCachedArt(url, track, yt);
+    return yt;
+  }
+
+  const itunes = await itunesArtwork(track.artist, track.track);
+  if (itunes) {
+    await writeCachedArt(url, track, itunes);
+    return itunes;
+  }
+
+  const mb = await musicbrainzArtwork(track.artist, track.track);
+  if (mb) {
+    await writeCachedArt(url, track, mb);
+    return mb;
+  }
+
+  return readCachedArt(url, track);
+};
+
+const currentTrack = async (url: URL): Promise<Track | null> => {
   const now = await getListens('playing-now');
   let chosen = now.length > 0 ? readListen(now[0]) : null;
 
@@ -308,7 +354,7 @@ const currentTrack = async (): Promise<Track | null> => {
     }
   }
   if (!chosen) return null;
-  const art = await resolveArt(chosen);
+  const art = await resolveArt(url, chosen);
   return { ...chosen, art };
 };
 
@@ -336,11 +382,12 @@ const musicFragment = async (url: URL): Promise<string | null> => {
   const hit = await cache.match(cacheKey);
   if (hit) return hit.text();
 
-  const track = await currentTrack();
+  const track = await currentTrack(url);
   if (!track) return null;
 
   const fragment = render(track);
-  const ttl = track.playing ? PLAYING_CACHE_SECONDS : CACHE_SECONDS;
+  let ttl = track.playing ? PLAYING_CACHE_SECONDS : CACHE_SECONDS;
+  if (!track.art) ttl = Math.min(ttl, 5);
   try {
     await cache.put(
       cacheKey,
