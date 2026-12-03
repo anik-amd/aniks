@@ -447,6 +447,12 @@
   .now-music {
     flex: 1 1 auto;
     min-width: 0;
+    transition: opacity 220ms ease, transform 220ms ease;
+  }
+
+  .now-music.is-swapping {
+    opacity: 0;
+    transform: translateY(4px);
   }
 
   .now-reading {
@@ -1025,6 +1031,7 @@
     .card,
     .card-arrow,
     .quote,
+    .now-music,
     .now-cover,
     .now-play,
     .now-label {
