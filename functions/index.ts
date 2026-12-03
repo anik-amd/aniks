@@ -8,8 +8,10 @@
  * timer. Any failure serves the static snapshot untouched.
  */
 
+type Env = { LISTENBRAINZ_TOKEN?: string };
 type Context = {
   request: Request;
+  env: Env;
   next: () => Promise<Response>;
 };
 
@@ -18,14 +20,17 @@ type Track = {
   track: string;
   playedAt: string | null;
   art: string | null;
+  recordingMbid: string | null;
   playing: boolean;
 };
 
 const USER = 'anik-amd';
 const PROFILE = `https://listenbrainz.org/user/${USER}`;
-const API = `https://api.listenbrainz.org/1/user/${USER}`;
+const ROOT = `https://api.listenbrainz.org/1`;
+const API = `${ROOT}/user/${USER}`;
 const AGENT = 'aniks/1.0 ( https://aniks.pages.dev )';
 const CACHE_SECONDS = 30;
+const PLAYING_CACHE_SECONDS = 5;
 const TIMEOUT_MS = 2_000;
 
 const escape = (value: string): string =>
@@ -55,9 +60,15 @@ type Listen = {
     artist_name?: string;
     track_name?: string;
     mbid_mapping?: { caa_release_mbid?: string };
-    additional_info?: { release_mbid?: string };
+    additional_info?: { release_mbid?: string; recording_mbid?: string };
   };
 };
+
+const UUID = /^[0-9a-f-]{36}$/i;
+const caaUrl = (release: unknown): string | null =>
+  typeof release === 'string' && UUID.test(release)
+    ? `https://coverartarchive.org/release/${release}/front-250`
+    : null;
 
 const readListen = (entry: Listen): Track | null => {
   const meta = entry.track_metadata;
@@ -68,12 +79,16 @@ const readListen = (entry: Listen): Track | null => {
   const stamp = Number(entry.listened_at);
   const playedAt = Number.isFinite(stamp) && stamp > 0 ? new Date(stamp * 1000).toISOString() : null;
   const release = meta?.mbid_mapping?.caa_release_mbid ?? meta?.additional_info?.release_mbid;
-  const art =
-    typeof release === 'string' && /^[0-9a-f-]{36}$/i.test(release)
-      ? `https://coverartarchive.org/release/${release}/front-250`
-      : null;
+  const recording = meta?.mbid_mapping?.recording_mbid ?? meta?.additional_info?.recording_mbid;
 
-  return { artist, track, playedAt, art, playing: !playedAt };
+  return {
+    artist,
+    track,
+    playedAt,
+    art: caaUrl(release),
+    recordingMbid: typeof recording === 'string' && UUID.test(recording) ? recording : null,
+    playing: !playedAt,
+  };
 };
 
 const getListens = async (path: string, params: Record<string, string> = {}): Promise<Listen[]> => {
@@ -91,17 +106,72 @@ const getListens = async (path: string, params: Record<string, string> = {}): Pr
   return Array.isArray(list) ? list : [];
 };
 
-const currentTrack = async (): Promise<Track | null> => {
+/**
+ * A listen often carries a recording id but no release id. The public metadata
+ * endpoint fills that gap; unmapped listens need the token-gated name lookup.
+ */
+const fillArt = async (track: Track, token?: string): Promise<Track> => {
+  if (track.art) return track;
+
+  if (track.recordingMbid) {
+    try {
+      const url = new URL(`${ROOT}/metadata/recording/${track.recordingMbid}`);
+      url.searchParams.set('inc', 'release');
+      const response = await fetch(url.toString(), {
+        headers: { 'user-agent': AGENT, accept: 'application/json' },
+        signal: AbortSignal.timeout(TIMEOUT_MS),
+      });
+      if (response.ok) {
+        const data = (await response.json()) as Record<string, any>;
+        const entry = data?.payload?.[track.recordingMbid!];
+        const art = caaUrl(entry?.release?.caa_release_mbid ?? entry?.release?.mbid);
+        if (art) return { ...track, art };
+      }
+    } catch {
+      // An extra lookup is best-effort; the note is a fine fallback.
+    }
+  }
+
+  if (!token) return track;
+  try {
+    const url = new URL(`${ROOT}/metadata/lookup/`);
+    url.searchParams.set('artist_name', track.artist);
+    url.searchParams.set('recording_name', track.track);
+    url.searchParams.set('metadata', 'true');
+    url.searchParams.set('inc', 'release');
+    const response = await fetch(url.toString(), {
+      headers: {
+        'user-agent': AGENT,
+        accept: 'application/json',
+        authorization: `Token ${token}`,
+      },
+      signal: AbortSignal.timeout(TIMEOUT_MS),
+    });
+    if (!response.ok) return track;
+    const data = (await response.json()) as Record<string, any>;
+    const payload = data?.payload ?? {};
+    const art = caaUrl(
+      payload.release?.caa_release_mbid ??
+        payload.metadata?.release?.caa_release_mbid ??
+        payload.release_mbid,
+    );
+    return art ? { ...track, art } : track;
+  } catch {
+    return track;
+  }
+};
+
+const currentTrack = async (token?: string): Promise<Track | null> => {
   const now = await getListens('playing-now');
   if (now.length > 0) {
     const playing = readListen(now[0]);
-    if (playing) return { ...playing, playing: true };
+    if (playing) return fillArt({ ...playing, playing: true }, token);
   }
 
   const recent = await getListens('listens', { limit: '5' });
   for (const entry of recent) {
     const listen = readListen(entry);
-    if (listen?.playedAt) return listen;
+    if (listen?.playedAt) return fillArt(listen, token);
   }
   return null;
 };
@@ -123,21 +193,23 @@ const render = (track: Track): string => {
   return `<a class="now-player${track.playing ? ' is-playing' : ''}" data-now="${track.playing ? 'playing' : 'live'}" href="${PROFILE}" target="_blank" rel="noopener noreferrer" aria-label="${escape(aria)}"><span class="now-label">${label}</span><span class="now-row"><span class="now-art-wrap">${art}${badge}</span><span class="now-copy"><span class="now-track">${escape(track.track)}</span><span class="now-artist">${escape(track.artist)}</span>${state}</span></span></a>`;
 };
 
-const musicFragment = async (url: URL): Promise<string | null> => {
+const musicFragment = async (url: URL, token?: string): Promise<string | null> => {
   const cache = caches.default;
   const cacheKey = new Request(new URL('/__now-music', url).toString(), { method: 'GET' });
 
   const hit = await cache.match(cacheKey);
   if (hit) return hit.text();
 
-  const track = await currentTrack();
+  const track = await currentTrack(token);
   if (!track) return null;
 
   const fragment = render(track);
+  // Playing state goes stale the moment the client stops, so cache it briefly.
+  const ttl = track.playing ? PLAYING_CACHE_SECONDS : CACHE_SECONDS;
   try {
     await cache.put(
       cacheKey,
-      new Response(fragment, { headers: { 'Cache-Control': `public, max-age=${CACHE_SECONDS}` } }),
+      new Response(fragment, { headers: { 'Cache-Control': `public, max-age=${ttl}` } }),
     );
   } catch {
     // A failed cache write still leaves a usable fragment for this request.
@@ -145,7 +217,7 @@ const musicFragment = async (url: URL): Promise<string | null> => {
   return fragment;
 };
 
-export const onRequest = async ({ request, next }: Context): Promise<Response> => {
+export const onRequest = async ({ request, env, next }: Context): Promise<Response> => {
   const url = new URL(request.url);
   if (request.method !== 'GET' || url.pathname !== '/') return next();
 
@@ -157,7 +229,7 @@ export const onRequest = async ({ request, next }: Context): Promise<Response> =
   let reason = 'no-listen';
 
   try {
-    const fragment = await musicFragment(url);
+    const fragment = await musicFragment(url, env?.LISTENBRAINZ_TOKEN);
     if (fragment) {
       const patched = html.replace(
         /<!--now:music-->[\s\S]*?<!--\/now:music-->/,
