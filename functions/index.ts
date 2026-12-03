@@ -87,16 +87,16 @@ const readListen = (entry: Listen): Track | null => {
 };
 
 /** Limusic/Metrolist read the artwork url out of this response and resize it. */
-const youtubeArtwork = async (origin: string | null): Promise<string | null> => {
-  if (!origin) return null;
+const youtubeArtwork = async (origin: string | null): Promise<{ url: string | null; reason: string }> => {
+  if (!origin) return { url: null, reason: 'no-origin' };
   let id = '';
   try {
     const url = new URL(origin);
     id = url.hostname === 'youtu.be' ? url.pathname.slice(1) : url.searchParams.get('v') ?? '';
   } catch {
-    return null;
+    return { url: null, reason: 'bad-origin' };
   }
-  if (!/^[A-Za-z0-9_-]{11}$/.test(id)) return null;
+  if (!/^[A-Za-z0-9_-]{11}$/.test(id)) return { url: null, reason: 'no-id' };
 
   try {
     const response = await fetch('https://music.youtube.com/youtubei/v1/player?prettyPrint=false', {
@@ -119,7 +119,7 @@ const youtubeArtwork = async (origin: string | null): Promise<string | null> => 
       }),
       signal: AbortSignal.timeout(TIMEOUT_MS),
     });
-    if (!response.ok) return null;
+    if (!response.ok) return { url: null, reason: `yt-${response.status}` };
 
     const data = (await response.json()) as {
       videoDetails?: { thumbnail?: { thumbnails?: { url?: string; width?: number }[] } };
@@ -129,12 +129,15 @@ const youtubeArtwork = async (origin: string | null): Promise<string | null> => 
       .filter((item) => typeof item.url === 'string' && item.width && item.width === item.height)
       .sort((a, b) => (b.width ?? 0) - (a.width ?? 0))[0];
     const url = square?.url;
-    if (!url) return null;
+    if (!url) return { url: null, reason: 'no-thumbs' };
 
     // 64px slot; YouTube itself serves this size suffix, as the apps do.
-    return url.replace(/=w\d+-h\d+/, '=w256-h256').replace(/=s\d+/, '=s256');
+    return {
+      url: url.replace(/=w\d+-h\d+/, '=w256-h256').replace(/=s\d+/, '=s256'),
+      reason: 'youtube',
+    };
   } catch {
-    return null;
+    return { url: null, reason: 'yt-error' };
   }
 };
 
@@ -169,8 +172,9 @@ const currentTrack = async (): Promise<Track | null> => {
   }
   if (!chosen) return null;
   if (!chosen.art) {
-    const artwork = await youtubeArtwork(chosen.originUrl);
-    if (artwork) chosen = { ...chosen, art: artwork, artReason: 'youtube' };
+    const result = await youtubeArtwork(chosen.originUrl);
+    if (result.url) chosen = { ...chosen, art: result.url, artReason: 'youtube' };
+    else chosen = { ...chosen, artReason: result.reason };
   }
   return chosen;
 };
