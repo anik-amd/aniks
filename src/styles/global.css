@@ -392,23 +392,6 @@
     }
   }
 
-  /* Each letter waits for the rule to pass, then settles in. Transform only: the
-     name is painted from the first frame, so it never blocks first contentful paint. */
-  .letter {
-    display: inline-block;
-    animation: letter-in 200ms ease-out forwards;
-    animation-delay: calc(0.36s + var(--i, 0) * 0.113s);
-  }
-
-  @keyframes letter-in {
-    from {
-      transform: translateY(0.1em);
-    }
-    to {
-      transform: none;
-    }
-  }
-
   .lead {
     font-size: 1.25rem;
     font-style: italic;
