@@ -11,7 +11,7 @@ type Context = { request: Request };
 
 const HOST = 'coverartarchive.org';
 const MAX_BYTES = 1_000_000;
-const TIMEOUT_MS = 2_500;
+const TIMEOUT_MS = 12_000;
 
 export const onRequest = async ({ request }: Context): Promise<Response> => {
   const target = new URL(request.url).searchParams.get('u');

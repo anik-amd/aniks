@@ -487,6 +487,7 @@
 
   /* Two groups, each a tiny label over its content, so their tops line up. */
   .now-music {
+    flex: 1 1 auto;
     min-width: 0;
   }
 
@@ -606,37 +607,32 @@
     text-decoration-color: var(--accent);
   }
 
-  .now-bars {
+  /* The badge swaps its triangle for a small pulse while a track plays. */
+  .now-play.is-playing {
     display: flex;
     align-items: flex-end;
-    gap: 2px;
-    height: 0.9rem;
-    flex: none;
-    margin-left: 0.1rem;
+    justify-content: center;
+    gap: 1.5px;
+    padding-bottom: 4px;
   }
 
-  .now-bars i {
-    width: 2.5px;
-    height: 35%;
+  .now-play.is-playing i {
+    width: 2px;
+    height: 45%;
     border-radius: 2px;
     background-color: var(--accent);
     transform-origin: bottom;
     animation: now-equalize 900ms ease-in-out infinite alternate;
   }
 
-  .now-bars i:nth-child(2) {
-    height: 65%;
+  .now-play.is-playing i:nth-child(2) {
+    height: 80%;
     animation-delay: -300ms;
   }
 
-  .now-bars i:nth-child(3) {
-    height: 45%;
+  .now-play.is-playing i:nth-child(3) {
+    height: 55%;
     animation-delay: -600ms;
-  }
-
-  .now-bars i:nth-child(4) {
-    height: 80%;
-    animation-delay: -150ms;
   }
 
   @keyframes now-equalize {
@@ -678,6 +674,11 @@
     background-color: var(--accent);
     border-color: var(--accent);
     color: var(--bg);
+  }
+
+  .now-player:hover .now-play.is-playing i,
+  .now-player:focus-visible .now-play.is-playing i {
+    background-color: var(--bg);
   }
 
   /*
@@ -1072,7 +1073,7 @@
       transition: none;
     }
 
-    .now-bars i {
+    .now-play.is-playing i {
       animation: none;
     }
   }
