@@ -53,6 +53,9 @@ const clean = (value) =>
     .replace(/\s+/g, ' ')
     .trim();
 
+// Goodreads appends series as "Title (Series Name, #1)"; keep the book title.
+const bookTitle = (value) => clean(value).replace(/\s*\([^()]*#\d+[^()]*\)\s*$/, '').trim();
+
 const get = async (url, accept = 'text/html,application/xhtml+xml') => {
   const response = await fetch(url, {
     headers: { 'user-agent': UA, accept },
@@ -113,7 +116,7 @@ const readBooks = async () => {
     const href = title[0].match(/href="([^"]+)"/);
     const author = block.match(/<a\b[^>]*class="authorName"[^>]*>([\s\S]*?)<\/a>/);
     const image = block.match(/<img\b[^>]*src="([^"]+)"/);
-    const name = clean(title[1]);
+    const name = bookTitle(title[1]);
     if (!name || !href) continue;
 
     const url = new URL(href[1], GOODREADS_ORIGIN).href;
