@@ -179,7 +179,7 @@ const currentTrack = async (token?: string): Promise<Track | null> => {
 };
 
 /** Same markup the page builds, plus bars only while a track is playing. */
-const render = (track: Track, tokenState: string, envKeys: string): string => {
+const render = (track: Track): string => {
   const label = track.playing ? 'Now playing' : 'Last played';
   const aria = `${track.track} by ${track.artist}, ${label.toLowerCase()}. Open my ListenBrainz profile`;
   const art = track.art
@@ -192,10 +192,10 @@ const render = (track: Track, tokenState: string, envKeys: string): string => {
     ? ''
     : `<span class="now-state"><time datetime="${escape(track.playedAt!)}">${escape(formatPlayed(track.playedAt!))}</time></span>`;
 
-  return `<a class="now-player${track.playing ? ' is-playing' : ''}" data-now="${track.playing ? 'playing' : 'live'}" data-art="${track.artReason}" data-token="${tokenState}" data-envkeys="${envKeys}" href="${PROFILE}" target="_blank" rel="noopener noreferrer" aria-label="${escape(aria)}"><span class="now-label">${label}</span><span class="now-row"><span class="now-art-wrap">${art}${badge}</span><span class="now-copy"><span class="now-track">${escape(track.track)}</span><span class="now-artist">${escape(track.artist)}</span>${state}</span></span></a>`;
+  return `<a class="now-player${track.playing ? ' is-playing' : ''}" data-now="${track.playing ? 'playing' : 'live'}" data-art="${track.artReason}" href="${PROFILE}" target="_blank" rel="noopener noreferrer" aria-label="${escape(aria)}"><span class="now-label">${label}</span><span class="now-row"><span class="now-art-wrap">${art}${badge}</span><span class="now-copy"><span class="now-track">${escape(track.track)}</span><span class="now-artist">${escape(track.artist)}</span>${state}</span></span></a>`;
 };
 
-const musicFragment = async (url: URL, token?: string, envKeys = ''): Promise<string | null> => {
+const musicFragment = async (url: URL, token?: string): Promise<string | null> => {
   const cache = caches.default;
   const cacheKey = new Request(new URL('/__now-music', url).toString(), { method: 'GET' });
 
@@ -205,7 +205,7 @@ const musicFragment = async (url: URL, token?: string, envKeys = ''): Promise<st
   const track = await currentTrack(token);
   if (!track) return null;
 
-  const fragment = render(track, token === undefined ? 'missing' : token.length > 0 ? 'set' : 'empty', envKeys);
+  const fragment = render(track);
   // Playing state goes stale the moment the client stops, so cache it briefly.
   const ttl = track.playing ? PLAYING_CACHE_SECONDS : CACHE_SECONDS;
   try {
@@ -236,7 +236,7 @@ export const onRequest = async ({ request, env, next }: Context): Promise<Respon
     Object.entries(env).find(([key]) => key.trim() === 'LISTENBRAINZ_TOKEN')?.[1];
 
   try {
-    const fragment = await musicFragment(url, token, Object.keys(env ?? {}).join('|'));
+    const fragment = await musicFragment(url, token);
     if (fragment) {
       const patched = html.replace(
         /<!--now:music-->[\s\S]*?<!--\/now:music-->/,
