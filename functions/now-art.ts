@@ -9,7 +9,7 @@
 
 type Context = { request: Request };
 
-const HOSTS = new Set(['coverartarchive.org', 'i.ytimg.com']);
+const HOSTS = new Set(['coverartarchive.org']);
 const MAX_BYTES = 1_000_000;
 const TIMEOUT_MS = 12_000;
 
