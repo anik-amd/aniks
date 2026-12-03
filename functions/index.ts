@@ -20,6 +20,7 @@ type Track = {
   track: string;
   playedAt: string | null;
   art: string | null;
+  artReason: string;
   recordingMbid: string | null;
   playing: boolean;
 };
@@ -86,6 +87,7 @@ const readListen = (entry: Listen): Track | null => {
     track,
     playedAt,
     art: caaUrl(release),
+    artReason: release ? 'listen' : 'none',
     recordingMbid: typeof recording === 'string' && UUID.test(recording) ? recording : null,
     playing: !playedAt,
   };
@@ -125,14 +127,14 @@ const fillArt = async (track: Track, token?: string): Promise<Track> => {
         const data = (await response.json()) as Record<string, any>;
         const entry = data?.payload?.[track.recordingMbid!];
         const art = caaUrl(entry?.release?.caa_release_mbid ?? entry?.release?.mbid);
-        if (art) return { ...track, art };
+        if (art) return { ...track, art, artReason: 'metadata' };
       }
     } catch {
       // An extra lookup is best-effort; the note is a fine fallback.
     }
   }
 
-  if (!token) return track;
+  if (!token) return { ...track, artReason: 'no-token' };
   try {
     const url = new URL(`${ROOT}/metadata/lookup/`);
     url.searchParams.set('artist_name', track.artist);
@@ -147,17 +149,17 @@ const fillArt = async (track: Track, token?: string): Promise<Track> => {
       },
       signal: AbortSignal.timeout(TIMEOUT_MS),
     });
-    if (!response.ok) return track;
+    if (!response.ok) return { ...track, artReason: `lookup-${response.status}` };
     const data = (await response.json()) as Record<string, any>;
-    const payload = data?.payload ?? {};
+    const payload = data?.payload ?? data ?? {};
     const art = caaUrl(
       payload.release?.caa_release_mbid ??
         payload.metadata?.release?.caa_release_mbid ??
         payload.release_mbid,
     );
-    return art ? { ...track, art } : track;
+    return art ? { ...track, art, artReason: 'lookup' } : { ...track, artReason: 'lookup-empty' };
   } catch {
-    return track;
+    return { ...track, artReason: 'lookup-error' };
   }
 };
 
@@ -190,7 +192,7 @@ const render = (track: Track): string => {
     ? ''
     : `<span class="now-state"><time datetime="${escape(track.playedAt!)}">${escape(formatPlayed(track.playedAt!))}</time></span>`;
 
-  return `<a class="now-player${track.playing ? ' is-playing' : ''}" data-now="${track.playing ? 'playing' : 'live'}" href="${PROFILE}" target="_blank" rel="noopener noreferrer" aria-label="${escape(aria)}"><span class="now-label">${label}</span><span class="now-row"><span class="now-art-wrap">${art}${badge}</span><span class="now-copy"><span class="now-track">${escape(track.track)}</span><span class="now-artist">${escape(track.artist)}</span>${state}</span></span></a>`;
+  return `<a class="now-player${track.playing ? ' is-playing' : ''}" data-now="${track.playing ? 'playing' : 'live'}" data-art="${track.artReason}" href="${PROFILE}" target="_blank" rel="noopener noreferrer" aria-label="${escape(aria)}"><span class="now-label">${label}</span><span class="now-row"><span class="now-art-wrap">${art}${badge}</span><span class="now-copy"><span class="now-track">${escape(track.track)}</span><span class="now-artist">${escape(track.artist)}</span>${state}</span></span></a>`;
 };
 
 const musicFragment = async (url: URL, token?: string): Promise<string | null> => {
