@@ -9,9 +9,10 @@ Markdown blog and project pages are planned.
 
 ## Constraints
 
-- **Zero client JS in the source.** The only script the repo ships is the inline theme
-  switcher. Anything else needs a reason. The host may append a cookieless analytics
-  beacon at the edge; that is configured outside the repo and never vendored here.
+- **Zero client JS in the source.** The only scripts the repo ships are the inline theme
+  switcher and the tiny inline now-playing poller (polls `/__now-music`, swaps the Now
+  fragment, no deps). Anything else needs a reason. The host may append a cookieless
+  analytics beacon at the edge; that is configured outside the repo and never vendored here.
 - **Two self-hosted fonts, no analytics libraries, no remote images.** Fraunces for the name and
   the quote, IBM Plex Sans for everything else. Both are subset to Latin and live in
   `public/fonts/` with their OFL licences. Nothing is fetched from a font CDN and no third
@@ -66,9 +67,10 @@ deploys the bytes it commits.
 `functions/index.ts` is a Pages Function on `/`. On a visit it reads ListenBrainz — `playing-now`
 first, then `listens` unless something is playing — and swaps the block between the `now:music`
 markers, caching the fragment for 30 seconds at the edge (5 while playing, so the state clears
-quickly). Nothing runs on a timer; a visit is
-the trigger. A playing track says "Now playing"; the triangle on the album art becomes three
-CSS equalizer bars. Otherwise the line says "Last played" with the time. If ListenBrainz fails,
+quickly). `functions/__now-music.ts` serves the same fragment as JSON for the tiny client poller,
+so an open page can pick up track changes without a full reload. Nothing runs on a timer; visits
+and polls are the trigger. A playing track says "Now playing"; the triangle on the album art becomes
+three CSS equalizer bars. Otherwise the line says "Last played" with the time. If ListenBrainz fails,
 the static block is served untouched. The function writes `data-now` = `playing|live|static` and
 appends `<!--now:edge-->` so the deploy smoke test can prove it ran.
 

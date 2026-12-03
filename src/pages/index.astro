@@ -318,4 +318,66 @@ const structuredData = {
   </figure>
 
   <script type="application/ld+json" set:html={JSON.stringify(structuredData)} />
+  <script is:inline>
+    (() => {
+      const music = document.querySelector('.now-music');
+      if (!music) return;
+      const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      let key = '';
+      const readKey = () => {
+        const player = music.querySelector('.now-player');
+        if (!player) return 'none';
+        const state = player.getAttribute('data-now') || 'live';
+        const track = player.querySelector('.now-track')?.textContent || '';
+        const artist = player.querySelector('.now-artist')?.textContent || '';
+        const time = player.querySelector('time')?.getAttribute('datetime') || '';
+        return `${state}:${artist}:::${track}:::${time}`;
+      };
+      key = readKey();
+
+      const swap = (fragment) => {
+        if (reduce) {
+          music.innerHTML = fragment;
+          key = readKey();
+          return;
+        }
+        music.classList.add('is-swapping');
+        window.setTimeout(() => {
+          music.innerHTML = fragment;
+          key = readKey();
+          requestAnimationFrame(() => music.classList.remove('is-swapping'));
+        }, 220);
+      };
+
+      let timer = 0;
+      const poll = async () => {
+        if (document.hidden) return;
+        try {
+          const res = await fetch('/__now-music', { headers: { accept: 'application/json' } });
+          if (!res.ok) return;
+          const data = await res.json();
+          if (!data || typeof data.key !== 'string') return;
+          if (data.key && data.key !== key && typeof data.fragment === 'string' && data.fragment) {
+            swap(data.fragment);
+          }
+        } catch {
+          /* next poll retries */
+        }
+      };
+
+      const start = () => {
+        window.clearInterval(timer);
+        timer = window.setInterval(poll, 12000);
+      };
+      document.addEventListener('visibilitychange', () => {
+        if (document.hidden) {
+          window.clearInterval(timer);
+        } else {
+          poll();
+          start();
+        }
+      });
+      start();
+    })();
+  </script>
 </Base>
