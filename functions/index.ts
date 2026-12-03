@@ -18,6 +18,7 @@ type Track = {
   track: string;
   playedAt: string | null;
   art: string | null;
+  artReason: string;
   originUrl: string | null;
   playing: boolean;
 };
@@ -79,6 +80,7 @@ const readListen = (entry: Listen): Track | null => {
     art: typeof release === 'string' && UUID.test(release)
       ? `https://coverartarchive.org/release/${release}/front-250`
       : null,
+    artReason: release ? 'caa' : 'none',
     originUrl: typeof origin === 'string' ? origin : null,
     playing: !playedAt,
   };
@@ -166,7 +168,10 @@ const currentTrack = async (): Promise<Track | null> => {
     }
   }
   if (!chosen) return null;
-  if (!chosen.art) chosen = { ...chosen, art: await youtubeArtwork(chosen.originUrl) };
+  if (!chosen.art) {
+    const artwork = await youtubeArtwork(chosen.originUrl);
+    if (artwork) chosen = { ...chosen, art: artwork, artReason: 'youtube' };
+  }
   return chosen;
 };
 
@@ -184,7 +189,7 @@ const render = (track: Track): string => {
     ? ''
     : `<span class="now-state"><time datetime="${escape(track.playedAt!)}">${escape(formatPlayed(track.playedAt!))}</time></span>`;
 
-  return `<a class="now-player${track.playing ? ' is-playing' : ''}" data-now="${track.playing ? 'playing' : 'live'}" href="${PROFILE}" target="_blank" rel="noopener noreferrer" aria-label="${escape(aria)}"><span class="now-label">${label}</span><span class="now-row"><span class="now-art-wrap">${art}${badge}</span><span class="now-copy"><span class="now-track">${escape(track.track)}</span><span class="now-artist">${escape(track.artist)}</span>${state}</span></span></a>`;
+  return `<a class="now-player${track.playing ? ' is-playing' : ''}" data-now="${track.playing ? 'playing' : 'live'}" data-art="${track.artReason}" href="${PROFILE}" target="_blank" rel="noopener noreferrer" aria-label="${escape(aria)}"><span class="now-label">${label}</span><span class="now-row"><span class="now-art-wrap">${art}${badge}</span><span class="now-copy"><span class="now-track">${escape(track.track)}</span><span class="now-artist">${escape(track.artist)}</span>${state}</span></span></a>`;
 };
 
 const musicFragment = async (url: URL): Promise<string | null> => {
