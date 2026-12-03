@@ -98,50 +98,65 @@ const youtubeArtwork = async (origin: string | null): Promise<{ url: string | nu
   }
   if (!/^[A-Za-z0-9_-]{11}$/.test(id)) return { url: null, reason: 'no-id' };
 
-  try {
-    const response = await fetch('https://music.youtube.com/youtubei/v1/player?prettyPrint=false', {
-      method: 'POST',
-      headers: {
-        'content-type': 'application/json',
-        'user-agent': AGENT,
-        origin: 'https://music.youtube.com',
-        'x-goog-api-format-version': '1',
-        'x-youtube-client-name': '1',
-        'x-youtube-client-version': '2.20261101.01.00',
-      },
-      body: JSON.stringify({
-        context: {
-          client: {
-            clientName: 'WEB',
-            clientVersion: '2.20261101.01.00',
-            hl: 'en',
-            gl: 'US',
-          },
+  const clients = [
+    { name: 'WEB_REMIX', version: '1.20260213.01.00', id: '67' },
+    { name: 'WEB', version: '2.20261101.01.00', id: '1' },
+  ];
+
+  let lastReason = 'no-thumbs';
+  for (const client of clients) {
+    try {
+      const response = await fetch('https://music.youtube.com/youtubei/v1/player?prettyPrint=false', {
+        method: 'POST',
+        headers: {
+          'content-type': 'application/json',
+          'user-agent': AGENT,
+          origin: 'https://music.youtube.com',
+          'x-goog-api-format-version': '1',
+          'x-youtube-client-name': client.id,
+          'x-youtube-client-version': client.version,
         },
-        videoId: id,
-      }),
-      signal: AbortSignal.timeout(TIMEOUT_MS),
-    });
-    if (!response.ok) return { url: null, reason: `yt-${response.status}` };
+        body: JSON.stringify({
+          context: {
+            client: {
+              clientName: client.name,
+              clientVersion: client.version,
+              hl: 'en',
+              gl: 'US',
+            },
+          },
+          videoId: id,
+          contentCheckOk: true,
+          racyCheckOk: true,
+        }),
+        signal: AbortSignal.timeout(TIMEOUT_MS),
+      });
+      if (!response.ok) {
+        lastReason = `yt-${response.status}`;
+        continue;
+      }
 
-    const data = (await response.json()) as {
-      videoDetails?: { thumbnail?: { thumbnails?: { url?: string; width?: number }[] } };
-    };
-    const thumbs = data?.videoDetails?.thumbnail?.thumbnails ?? [];
-    const square = thumbs
-      .filter((item) => typeof item.url === 'string' && item.width && item.width === item.height)
-      .sort((a, b) => (b.width ?? 0) - (a.width ?? 0))[0];
-    const url = square?.url;
-    if (!url) return { url: null, reason: `no-thumbs:${Object.keys(data).join(',')}` };
-
-    // 64px slot; YouTube itself serves this size suffix, as the apps do.
-    return {
-      url: url.replace(/=w\d+-h\d+/, '=w256-h256').replace(/=s\d+/, '=s256'),
-      reason: 'youtube',
-    };
-  } catch {
-    return { url: null, reason: 'yt-error' };
+      const data = (await response.json()) as {
+        videoDetails?: { thumbnail?: { thumbnails?: { url?: string; width?: number }[] } };
+      };
+      const thumbs = data?.videoDetails?.thumbnail?.thumbnails ?? [];
+      const square = thumbs
+        .filter((item) => typeof item.url === 'string' && item.width && item.width === item.height)
+        .sort((a, b) => (b.width ?? 0) - (a.width ?? 0))[0];
+      const url = square?.url;
+      if (url) {
+        // 64px slot; YouTube itself serves this size suffix, as the apps do.
+        return {
+          url: url.replace(/=w\d+-h\d+/, '=w256-h256').replace(/=s\d+/, '=s256'),
+          reason: 'youtube',
+        };
+      }
+      lastReason = `no-thumbs:${client.name}:${Object.keys(data).join(',')}`;
+    } catch {
+      lastReason = 'yt-error';
+    }
   }
+  return { url: null, reason: lastReason };
 };
 
 const getListens = async (path: string, params: Record<string, string> = {}): Promise<Listen[]> => {
