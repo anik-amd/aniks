@@ -105,6 +105,9 @@ const youtubeArtwork = async (origin: string | null): Promise<{ url: string | nu
         'content-type': 'application/json',
         'user-agent': AGENT,
         origin: 'https://music.youtube.com',
+        'x-goog-api-format-version': '1',
+        'x-youtube-client-name': '67',
+        'x-youtube-client-version': '1.20260213.01.00',
       },
       body: JSON.stringify({
         context: {
@@ -129,7 +132,7 @@ const youtubeArtwork = async (origin: string | null): Promise<{ url: string | nu
       .filter((item) => typeof item.url === 'string' && item.width && item.width === item.height)
       .sort((a, b) => (b.width ?? 0) - (a.width ?? 0))[0];
     const url = square?.url;
-    if (!url) return { url: null, reason: 'no-thumbs' };
+    if (!url) return { url: null, reason: `no-thumbs:${Object.keys(data).join(',')}` };
 
     // 64px slot; YouTube itself serves this size suffix, as the apps do.
     return {
