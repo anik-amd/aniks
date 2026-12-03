@@ -230,8 +230,13 @@ export const onRequest = async ({ request, env, next }: Context): Promise<Respon
   let state = 'static';
   let reason = 'no-listen';
 
+  // Cloudflare kept a trailing space in the dashboard variable name; trim it.
+  const token =
+    env.LISTENBRAINZ_TOKEN ??
+    Object.entries(env).find(([key]) => key.trim() === 'LISTENBRAINZ_TOKEN')?.[1];
+
   try {
-    const fragment = await musicFragment(url, env?.LISTENBRAINZ_TOKEN, Object.keys(env ?? {}).join('|'));
+    const fragment = await musicFragment(url, token, Object.keys(env ?? {}).join('|'));
     if (fragment) {
       const patched = html.replace(
         /<!--now:music-->[\s\S]*?<!--\/now:music-->/,
