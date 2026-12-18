@@ -129,8 +129,9 @@ the pull request is merged and the same build ships. Never ship unreviewed work.
   the accent.
 - Motion is CSS only: a 320ms colour fade on theme change, a 180ms icon swap, one colour-only
   `light-sweep` across the letters on first load (ListenBrainz flair, 2s, 0.1s stagger, never
-  repeats), a 200ms lift on covers, and equalizer bars only while a track plays. The 6px rule
-  beside the name is static. Everything is disabled under `prefers-reduced-motion`.
+  repeats), a slow 4.2s pulse on the 6px accent rule beside the name (`cursor-blink`), a 200ms
+  lift on covers, and equalizer bars only while a track plays. Everything is disabled under
+  `prefers-reduced-motion`.
 
 ## SEO invariants
 

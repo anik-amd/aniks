@@ -319,7 +319,7 @@
     }
   }
 
-  /* The thick left rule stays put; no sweep, no pulse. */
+  /* The thick left rule stays put and blinks slowly, like a text cursor. */
   .name-text::before {
     content: '';
     position: absolute;
@@ -328,6 +328,17 @@
     width: 6px;
     height: 0.84em;
     background-color: var(--accent);
+    animation: cursor-blink 4.2s ease-in-out infinite;
+  }
+
+  @keyframes cursor-blink {
+    0%,
+    100% {
+      opacity: 1;
+    }
+    50% {
+      opacity: 0.2;
+    }
   }
 
   .lead {
