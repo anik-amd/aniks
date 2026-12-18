@@ -81,6 +81,7 @@ export const SECTIONS: Section[] = [
       { label: 'ListenBrainz', href: 'https://listenbrainz.org/user/anik-amd', icon: 'listenbrainz' },
       { label: 'Goodreads', href: 'https://www.goodreads.com/anik_amd', icon: 'goodreads' },
       { label: 'Simkl', href: 'https://simkl.com/6430675/', icon: 'simkl' },
+      { label: 'Infinite Backlog', href: 'https://infinitebacklog.net/users/anik_amd', icon: 'infinitebacklog' },
     ],
   },
 ];
