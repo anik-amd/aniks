@@ -998,8 +998,9 @@
 
   /* Contribution heatmap: 53 Sunday-first weeks of tiny squares. */
   .heatmap {
-    --cell: 8px;
     --gap: 2px;
+    /* Fit 53 weeks across the content column without horizontal scroll. */
+    --cell: calc((min(40rem, 100vw) - 2 * clamp(1.25rem, 5vw, 2rem) - 52 * var(--gap)) / 53);
   }
 
   .heatmap-head {
