@@ -288,6 +288,7 @@
   /* Latest commits is a full-width block between Now and Featured. */
   .section.github {
     display: block;
+    margin-top: clamp(1.75rem, 4vw, 2.25rem);
   }
 
   .github .heatmap {
@@ -909,11 +910,63 @@
 
   .github .commits {
     position: relative;
-    margin-top: 0.45rem;
+    margin-top: 0.4rem;
+  }
+
+  .commits-timeline {
+    --when: 5.75rem;
+    --when-gap: 1.2rem;
+    position: relative;
+  }
+
+  /* One spine behind the dates, with a dot at each day that has commits. */
+  .commits-timeline::before {
+    content: '';
+    position: absolute;
+    top: 0.62rem;
+    bottom: 0.5rem;
+    left: calc(var(--when) + var(--when-gap) / 2);
+    border-left: 1px solid var(--rule);
+  }
+
+  .commit-day {
+    display: grid;
+    grid-template-columns: var(--when) minmax(0, 1fr);
+    column-gap: var(--when-gap);
   }
 
   .commit-day + .commit-day {
     margin-top: 1.15rem;
+  }
+
+  .commit-when {
+    position: relative;
+    padding-top: 0.1rem;
+    text-align: right;
+  }
+
+  .commit-when::after {
+    content: '';
+    position: absolute;
+    top: 0.62rem;
+    right: calc(var(--when-gap) / -2);
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background-color: var(--accent);
+    transform: translate(50%, -50%);
+  }
+
+  .commit-day-cont .commit-when::after {
+    display: none;
+  }
+
+  .commit-body {
+    min-width: 0;
+  }
+
+  .commit-body > .commit-repos {
+    margin-top: 0;
   }
 
   /* The checkbox is the disclosure state; the label is the button. */
@@ -945,7 +998,7 @@
     transition: opacity 160ms ease;
   }
 
-  .commits-more-inner > .commit-repos {
+  .commits-more-inner > .commit-day-cont {
     margin-top: 0.3rem;
   }
 
@@ -953,7 +1006,7 @@
     margin-top: 1.15rem;
   }
 
-  .commits-toggle:checked ~ .commits-more {
+  .commits-toggle:checked ~ .commits-timeline .commits-more {
     grid-template-rows: 1fr;
     visibility: visible;
     transition:
@@ -961,16 +1014,23 @@
       visibility 0s;
   }
 
-  .commits-toggle:checked ~ .commits-more .commits-more-inner {
+  .commits-toggle:checked ~ .commits-timeline .commits-more-inner {
     opacity: 1;
     transition: opacity 240ms ease 90ms;
+  }
+
+  .commits-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem 1rem;
+    margin-top: 0.85rem;
   }
 
   .commits-expand {
     display: inline-flex;
     align-items: center;
     gap: 0.3rem;
-    margin-top: 0.75rem;
     padding: 0.3rem 0.55rem 0.3rem 0.65rem;
     border: 1px solid var(--rule);
     border-radius: 999px;
@@ -990,7 +1050,7 @@
     border-color: var(--accent);
   }
 
-  .commits-toggle:focus-visible ~ .commits-expand {
+  .commits-toggle:focus-visible ~ .commits-actions .commits-expand {
     outline: 2px solid var(--accent);
     outline-offset: 3px;
   }
@@ -1005,15 +1065,38 @@
     display: none;
   }
 
-  .commits-toggle:checked ~ .commits-expand .commits-expand-more {
+  /* The GitHub exit only appears once the whole list is open. */
+  .commits-all {
+    font-size: 0.6875rem;
+    line-height: 1.3;
+    letter-spacing: 0.01em;
+    color: var(--muted);
+    opacity: 0;
+    visibility: hidden;
+    transition:
+      opacity 200ms ease,
+      visibility 0s linear 200ms,
+      color 200ms ease;
+  }
+
+  .commits-toggle:checked ~ .commits-actions .commits-all {
+    opacity: 1;
+    visibility: visible;
+    transition:
+      opacity 220ms ease 240ms,
+      visibility 0s,
+      color 200ms ease;
+  }
+
+  .commits-toggle:checked ~ .commits-actions .commits-expand .commits-expand-more {
     display: none;
   }
 
-  .commits-toggle:checked ~ .commits-expand .commits-expand-less {
+  .commits-toggle:checked ~ .commits-actions .commits-expand .commits-expand-less {
     display: inline;
   }
 
-  .commits-toggle:checked ~ .commits-expand svg {
+  .commits-toggle:checked ~ .commits-actions .commits-expand svg {
     transform: rotate(180deg);
   }
 

@@ -291,37 +291,54 @@ const structuredData = {
                 aria-controls="commits-more"
               />
             )}
-            <ul class="commit-days">
-              <li class="commit-day">
-                <time class="commit-date" datetime={latestDay.date}>
-                  {commitDayFormat.format(new Date(`${latestDay.date}T00:00:00Z`))}
-                </time>
-                <CommitRepos profile={GITHUB.profile} repos={previewRepos} />
-              </li>
-            </ul>
-            {hasMoreCommits && (
-              <>
+            <div class="commits-timeline">
+              <ul class="commit-days">
+                <li class="commit-day">
+                  <div class="commit-when">
+                    <time class="commit-date" datetime={latestDay.date}>
+                      {commitDayFormat.format(new Date(`${latestDay.date}T00:00:00Z`))}
+                    </time>
+                  </div>
+                  <div class="commit-body">
+                    <CommitRepos profile={GITHUB.profile} repos={previewRepos} />
+                  </div>
+                </li>
+              </ul>
+              {hasMoreCommits && (
                 <div class="commits-more" id="commits-more">
                   <div class="commits-more-inner">
                     {restRepos.length > 0 && (
-                      <CommitRepos profile={GITHUB.profile} repos={restRepos} />
+                      <div class="commit-day commit-day-cont">
+                        <div class="commit-when" aria-hidden="true"></div>
+                        <div class="commit-body">
+                          <CommitRepos profile={GITHUB.profile} repos={restRepos} />
+                        </div>
+                      </div>
                     )}
                     {olderDays.length > 0 && (
                       <ul class="commit-days">
                         {olderDays.map((day) => (
                           <li class="commit-day">
-                            <time class="commit-date" datetime={day.date}>
-                              {commitDayFormat.format(new Date(`${day.date}T00:00:00Z`))}
-                            </time>
-                            <CommitRepos profile={GITHUB.profile} repos={day.repos} />
+                            <div class="commit-when">
+                              <time class="commit-date" datetime={day.date}>
+                                {commitDayFormat.format(new Date(`${day.date}T00:00:00Z`))}
+                              </time>
+                            </div>
+                            <div class="commit-body">
+                              <CommitRepos profile={GITHUB.profile} repos={day.repos} />
+                            </div>
                           </li>
                         ))}
                       </ul>
                     )}
                   </div>
                 </div>
+              )}
+            </div>
+            {hasMoreCommits && (
+              <div class="commits-actions">
                 <label class="commits-expand" for="commits-toggle">
-                  <span class="commits-expand-more">Show all</span>
+                  <span class="commits-expand-more">Show more</span>
                   <span class="commits-expand-less">Show less</span>
                   <svg
                     viewBox="0 0 24 24"
@@ -336,7 +353,15 @@ const structuredData = {
                     <path d="m6 9 6 6 6-6" />
                   </svg>
                 </label>
-              </>
+                <a
+                  class="commits-all"
+                  href={GITHUB.profile}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  Show all on GitHub
+                </a>
+              </div>
             )}
           </div>
         )}
