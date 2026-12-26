@@ -7,12 +7,12 @@ on:
   workflow_dispatch:
     inputs:
       persist:
-        description: Commit the refreshed snapshots instead of only building them
+        description: Commit the refreshed snapshot instead of only building it
         type: boolean
         default: false
-  # The Now and GitHub snapshots are refreshed daily, then the same build ships.
+  # The Now snapshot is refreshed weekly, then the same build ships.
   schedule:
-    - cron: '17 5 * * *'
+    - cron: '17 5 * * 1'
 
 # One run per ref; new pushes cancel older ones. Keeps Actions minutes down.
 concurrency:
@@ -27,7 +27,7 @@ jobs:
     name: Build and test
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    # Only the scheduled refresh needs to write, and only to the snapshots.
+    # Only the weekly refresh needs to write, and only to the snapshot.
     permissions:
       contents: write
     steps:
@@ -37,18 +37,12 @@ jobs:
         with:
           node-version: '22'
 
-      # ListenBrainz, Goodreads and GitHub are read here once a day, never
-      # during a build. A manual dispatch refreshes too, which is how a branch
-      # preview can show live data without committing anything.
-      # GH_CONTRIB_TOKEN is a read:user PAT so private contributions count too.
-      - name: Refresh the snapshots
+      # Last.fm and Goodreads are read here, once a week, never during a build.
+      # A manual dispatch refreshes too, which is how a branch preview can show
+      # live data without committing anything.
+      - name: Refresh the Now snapshot
         if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          GH_CONTRIB_TOKEN: ${{ secrets.GH_CONTRIB_TOKEN }}
-        run: |
-          node scripts/fetch-activity.mjs
-          node scripts/fetch-github.mjs
+        run: node scripts/fetch-activity.mjs
 
       # No lockfile yet, so install rather than ci. Swap to `npm ci` once
       # package-lock.json is committed.
@@ -76,18 +70,18 @@ jobs:
       # Pushed with GITHUB_TOKEN on purpose: it must not start a second run.
       # This run has already built and tested the same bytes it is committing.
       # Never blocking: if main is protected, next week refreshes anyway.
-      - name: Commit the refreshed snapshots
+      - name: Commit the refreshed snapshot
         if: github.event_name == 'schedule' || github.event.inputs.persist == 'true'
         continue-on-error: true
         run: |
-          if [ -z "$(git status --porcelain -- src/data/activity.json src/data/github.json public/covers)" ]; then
-            echo "snapshots unchanged"
+          if [ -z "$(git status --porcelain -- src/data/activity.json public/covers)" ]; then
+            echo "snapshot unchanged"
             exit 0
           fi
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add -A src/data/activity.json src/data/github.json public/covers
-          git commit -m 'chore: refresh snapshots'
+          git add -A src/data/activity.json public/covers
+          git commit -m 'chore: refresh now data'
           git push
 
   preview:

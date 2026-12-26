@@ -57,13 +57,6 @@
   --accent: #2c6b4f;
   --selection: #d6e7dc;
 
-  /* Contribution heat levels, 0 = empty, 4 = accent. */
-  --heat-0: #e4eae4;
-  --heat-1: #c5ddce;
-  --heat-2: #8cc5a6;
-  --heat-3: #4c9b72;
-  --heat-4: #2c6b4f;
-
   /* Covers sit on the page like objects, not in frames. */
   --cover-shadow: 0 1px 2px rgb(20 24 26 / 0.16), 0 10px 20px -12px rgb(20 24 26 / 0.55);
   --cover-shadow-hover: 0 2px 4px rgb(20 24 26 / 0.16), 0 18px 28px -12px rgb(20 24 26 / 0.5);
@@ -92,11 +85,6 @@
   --rule: #232c28;
   --accent: #8fd3ae;
   --selection: #1b3529;
-  --heat-0: #1b231f;
-  --heat-1: #254237;
-  --heat-2: #326e4f;
-  --heat-3: #4c9f71;
-  --heat-4: #8fd3ae;
   --cover-shadow: 0 1px 2px rgb(0 0 0 / 0.6), 0 10px 22px -10px rgb(0 0 0 / 0.9);
   --cover-shadow-hover: 0 2px 6px rgb(0 0 0 / 0.6), 0 18px 30px -12px rgb(0 0 0 / 0.95);
 }
@@ -113,11 +101,6 @@
     --rule: #232c28;
     --accent: #8fd3ae;
     --selection: #1b3529;
-    --heat-0: #1b231f;
-    --heat-1: #254237;
-    --heat-2: #326e4f;
-    --heat-3: #4c9f71;
-    --heat-4: #8fd3ae;
     --cover-shadow: 0 1px 2px rgb(0 0 0 / 0.6), 0 10px 22px -10px rgb(0 0 0 / 0.9);
     --cover-shadow-hover: 0 2px 6px rgb(0 0 0 / 0.6), 0 18px 30px -12px rgb(0 0 0 / 0.95);
   }
@@ -273,7 +256,6 @@
   .section {
     display: grid;
     grid-template-columns: minmax(0, 12rem) minmax(0, 1fr);
-    grid-template-rows: auto 1fr;
     column-gap: 2rem;
     margin-top: clamp(3.25rem, 8vw, 4.5rem);
   }
@@ -283,19 +265,6 @@
     grid-column: 1 / -1;
     grid-row: 3;
     margin-top: 1.35rem;
-  }
-
-  /* On GitHub: commit tree in the right column, heatmap full width below. */
-  .github .commits {
-    grid-column: 2;
-    grid-row: 1 / span 2;
-    margin-top: 0.1rem;
-  }
-
-  .github .heatmap {
-    grid-column: 1 / -1;
-    grid-row: 3;
-    margin-top: 1.6rem;
   }
 
   /* The quote breaks the column and becomes the page's one field of colour. */
@@ -901,158 +870,6 @@
     color: var(--muted);
   }
 
-  /*
-   * Recent commits: a small date label, then repos and their commits hanging
-   * from CSS elbows. Each item owns its spine so the last child stops at its
-   * tick, closing the branch cleanly at any line height.
-   */
-  .commit-day + .commit-day {
-    margin-top: 1.15rem;
-  }
-
-  .commit-date {
-    display: block;
-    font-size: 0.6875rem;
-    line-height: 1.3;
-    letter-spacing: 0.01em;
-    font-variant-numeric: lining-nums;
-    color: var(--muted);
-  }
-
-  .commit-repos {
-    margin-top: 0.45rem;
-    font-size: 0.875rem;
-  }
-
-  .commit-repos > li,
-  .commit-list > li {
-    position: relative;
-    padding-left: 0.95rem;
-  }
-
-  .commit-repo + .commit-repo,
-  .commit-item + .commit-item {
-    margin-top: 0.3rem;
-  }
-
-  .commit-repos > li::before,
-  .commit-repos > li::after,
-  .commit-list > li::before,
-  .commit-list > li::after {
-    content: '';
-    position: absolute;
-    left: 0;
-  }
-
-  .commit-repos > li::before,
-  .commit-list > li::before {
-    top: 0.72em;
-    width: 0.55rem;
-    border-top: 1px solid var(--rule);
-  }
-
-  .commit-repos > li::after,
-  .commit-list > li::after {
-    top: 0;
-    bottom: 0;
-    border-left: 1px solid var(--rule);
-  }
-
-  .commit-repos > li:last-child::after,
-  .commit-list > li:last-child::after {
-    bottom: auto;
-    height: 0.72em;
-  }
-
-  .commit-repo-name {
-    font-weight: 600;
-    text-decoration: none;
-    text-underline-offset: 0.2em;
-  }
-
-  .commit-repo-name:hover,
-  .commit-repo-name:focus-visible {
-    text-decoration: underline;
-    text-decoration-color: var(--accent);
-  }
-
-  .commit-list {
-    margin-top: 0.25rem;
-    font-size: 0.8125rem;
-    line-height: 1.5;
-  }
-
-  .commit-list a {
-    text-decoration: none;
-    text-wrap: pretty;
-    overflow-wrap: anywhere;
-  }
-
-  .commit-list a:hover,
-  .commit-list a:focus-visible {
-    text-decoration: underline;
-    text-decoration-thickness: 1px;
-    text-decoration-color: var(--accent);
-    text-underline-offset: 0.18em;
-  }
-
-  /* Contribution heatmap: 53 Sunday-first weeks of tiny squares. */
-  .heatmap {
-    --gap: 2px;
-    /* Fit 53 weeks across the content column without horizontal scroll. */
-    --cell: calc((min(40rem, 100vw) - 2 * clamp(1.25rem, 5vw, 2rem) - 52 * var(--gap)) / 53);
-  }
-
-  .heatmap-head {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: baseline;
-    justify-content: space-between;
-    gap: 0.3rem 1rem;
-    margin-bottom: 0.65rem;
-    font-size: 0.6875rem;
-    line-height: 1.3;
-    letter-spacing: 0.01em;
-    font-variant-numeric: lining-nums;
-    color: var(--muted);
-  }
-
-  .heatmap-legend {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.25rem;
-  }
-
-  .heatmap-legend i {
-    width: 0.55rem;
-    height: 0.55rem;
-    border-radius: 2px;
-  }
-
-  .heatmap-grid {
-    display: grid;
-    grid-auto-flow: column;
-    grid-template-rows: repeat(7, var(--cell));
-    grid-auto-columns: var(--cell);
-    gap: var(--gap);
-  }
-
-  .h-cell {
-    width: var(--cell);
-    height: var(--cell);
-    border-radius: 2px;
-  }
-
-  .h-pad {
-    background-color: transparent;
-  }
-
-  .h0 { background-color: var(--heat-0); }
-  .h1 { background-color: var(--heat-1); }
-  .h2 { background-color: var(--heat-2); }
-  .h3 { background-color: var(--heat-3); }
-  .h4 { background-color: var(--heat-4); }
-
   .quote::before {
     content: '\201C';
     display: block;
@@ -1198,41 +1015,6 @@
     .featured .cards {
       grid-column: 1;
       grid-row: auto;
-    }
-
-    .github .commits {
-      grid-column: 1;
-      grid-row: auto;
-      margin-top: 0.7rem;
-    }
-
-    /* On a phone the heatmap scrolls sideways like the book shelf. */
-    .github .heatmap {
-      --cell: 10px;
-      grid-column: 1;
-      grid-row: auto;
-      margin-inline: calc(var(--pad) * -1);
-      padding-inline: var(--pad);
-    }
-
-    .github .heatmap-grid {
-      overflow-x: auto;
-      padding-bottom: 0.25rem;
-      scrollbar-width: none;
-    }
-
-    .github .heatmap-grid::-webkit-scrollbar {
-      display: none;
-    }
-
-    .commit-repos > li,
-    .commit-list > li {
-      padding-left: 0.7rem;
-    }
-
-    .commit-repos > li::before,
-    .commit-list > li::before {
-      width: 0.4rem;
     }
 
     /* On a phone the track takes its own line, then the shelf runs edge to edge. */

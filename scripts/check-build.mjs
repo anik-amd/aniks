@@ -165,17 +165,6 @@ if (existsSync(path('index.html'))) {
   }
   if (hasCovers && images.length === 0) fail('book covers missing');
 
-  // The On GitHub section mirrors the committed snapshot, and nothing else.
-  const github = JSON.parse(readFileSync('src/data/github.json', 'utf8'));
-  if (Array.isArray(github.calendar) && github.calendar.length > 0) {
-    expect(/class="heatmap-grid"/, 'contribution heatmap missing');
-    expect(/class="h-cell h[0-4]"/, 'heatmap cells missing');
-  }
-  if (Array.isArray(github.recent) && github.recent.length > 0) {
-    expect(/class="commit-days"/, 'recent commits tree missing');
-    expect(/class="commit-repo-name"/, 'commit repo names missing');
-  }
-
   // Weight budget
   const bytes = Buffer.byteLength(html);
   if (bytes > 60_000) fail(`index.html too large: ${bytes} bytes`);
