@@ -1,17 +1,29 @@
 {
-  "updated": "2026-12-21T12:54:51.171Z",
+  "updated": "2026-12-26T18:14:25.087Z",
   "music": {
-    "artist": "The Chainsmokers",
-    "track": "Testing",
-    "playedAt": "2026-12-21T11:15:11.000Z",
-    "art": "/covers/art-75e45b82ee.jpg"
+    "artist": "Emi Choi",
+    "track": "Sakura",
+    "playedAt": "2026-12-25T09:51:40.000Z",
+    "art": "/covers/art-c00a78748a.jpg"
   },
   "books": [
     {
-      "title": "We'll Prescribe You a Cat",
-      "author": "Syou Ishida",
-      "url": "https://www.goodreads.com/book/show/209891170-we-ll-prescribe-you-a-cat",
-      "cover": "/covers/book-0a24932bc6.jpg"
+      "title": "Do You See What I See?",
+      "author": "Peter Swanson",
+      "url": "https://www.goodreads.com/review/show/9195502242",
+      "cover": "/covers/book-8439ab594e.jpg"
+    },
+    {
+      "title": "Exoplanet",
+      "author": "Benjamin Percy",
+      "url": "https://www.goodreads.com/review/show/9093864008",
+      "cover": "/covers/book-98a819675b.jpg"
+    },
+    {
+      "title": "Abandoning a Cat: A Personal Story",
+      "author": "Haruki Murakami",
+      "url": "https://www.goodreads.com/review/show/9057809565",
+      "cover": "/covers/book-ed617860cd.jpg"
     }
   ]
 }
