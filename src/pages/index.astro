@@ -2,6 +2,7 @@
 import Base from '../layouts/Base.astro';
 import { FEATURED, NOW_PROFILES, PERSON, QUOTE, SAME_AS, SECTIONS, SITE } from '../consts';
 import { ACTIVITY } from '../data/activity';
+import { GITHUB } from '../data/github';
 import { LINK_ICONS } from '../link-icons';
 
 const nameChars = [...PERSON.name];
@@ -23,6 +24,27 @@ const playedLabel = music?.playedAt
   : null;
 
 const trackLabel = music ? [music.track, music.artist].filter(Boolean).join(' by ') : '';
+
+// The contribution calendar becomes a Sunday-first 7-row grid.
+const heatByDate = new Map(GITHUB.calendar.map((day) => [day.date, day.level]));
+const firstDay = GITHUB.calendar[0]?.date ? Date.parse(`${GITHUB.calendar[0].date}T00:00:00Z`) : NaN;
+const lastDay = GITHUB.calendar.at(-1)?.date ? Date.parse(`${GITHUB.calendar.at(-1).date}T00:00:00Z`) : NaN;
+const heatCells: (0 | 1 | 2 | 3 | 4 | null)[] = [];
+if (Number.isFinite(firstDay) && Number.isFinite(lastDay)) {
+  for (let i = 0; i < new Date(firstDay).getUTCDay(); i++) heatCells.push(null);
+  for (let time = firstDay; time <= lastDay; time += 86_400_000) {
+    const iso = new Date(time).toISOString().slice(0, 10);
+    heatCells.push(heatByDate.get(iso) ?? 0);
+  }
+  while (heatCells.length % 7 !== 0) heatCells.push(null);
+}
+
+const commitDayFormat = new Intl.DateTimeFormat('en-GB', {
+  day: 'numeric',
+  month: 'short',
+  year: 'numeric',
+  timeZone: 'UTC',
+});
 
 const structuredData = {
   '@context': 'https://schema.org',
@@ -263,6 +285,97 @@ const structuredData = {
       ))}
     </ul>
   </section>
+
+  {
+    (GITHUB.recent.length > 0 || heatCells.length > 0) && (
+      <section class="section github" aria-labelledby="github-title">
+        <h2 class="section-title" id="github-title">
+          <svg
+            class="section-icon"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.7"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+            focusable="false"
+            set:html={'<circle cx="6" cy="5" r="2.2" /><circle cx="6" cy="19" r="2.2" /><circle cx="18" cy="7" r="2.2" /><path d="M6 7.2v9.6M18 9.2v1.8a5 5 0 0 1-5 5H8.2" />'}
+          />
+          <span>On GitHub</span>
+        </h2>
+        <p class="section-lede">
+          Public commits &amp; contributions on{' '}
+          <a href={GITHUB.profile} target="_blank" rel="noopener noreferrer">GitHub</a>.
+        </p>
+
+        {GITHUB.recent.length > 0 && (
+          <div class="commits">
+            <ul class="commit-days">
+              {GITHUB.recent.map((day) => (
+                <li class="commit-day">
+                  <time class="commit-date" datetime={day.date}>
+                    {commitDayFormat.format(new Date(`${day.date}T00:00:00Z`))}
+                  </time>
+                  <ul class="commit-repos">
+                    {day.repos.map((repo) => (
+                      <li class="commit-repo">
+                        <a
+                          class="commit-repo-name"
+                          href={`${GITHUB.profile}/${repo.name}`}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                        >
+                          {repo.name}
+                        </a>
+                        <ul class="commit-list">
+                          {repo.commits.map((commit) => (
+                            <li class="commit-item">
+                              <a
+                                href={`${GITHUB.profile}/${repo.name}/commit/${commit.sha}`}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                              >
+                                {commit.message}
+                              </a>
+                            </li>
+                          ))}
+                        </ul>
+                      </li>
+                    ))}
+                  </ul>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+
+        {heatCells.length > 0 && (
+          <div class="heatmap">
+            <div class="heatmap-head">
+              <p class="heatmap-total">
+                {GITHUB.total.toLocaleString('en-GB')} contributions in the last year
+              </p>
+              <span class="heatmap-legend" aria-hidden="true">
+                Less
+                <i class="h0" />
+                <i class="h1" />
+                <i class="h2" />
+                <i class="h3" />
+                <i class="h4" />
+                More
+              </span>
+            </div>
+            <div class="heatmap-grid" aria-hidden="true">
+              {heatCells.map((level) => (
+                <i class={level === null ? 'h-cell h-pad' : `h-cell h${level}`} />
+              ))}
+            </div>
+          </div>
+        )}
+      </section>
+    )
+  }
 
   {
     SECTIONS.map((section) => (
