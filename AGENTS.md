@@ -65,13 +65,14 @@ remote URL.
 
 ### GitHub
 
-The On GitHub section reads `src/data/github.json`: a contribution heatmap and the four most
+The Latest commits block reads `src/data/github.json`: a contribution heatmap and the four most
 recent active days of own public commits, grouped by date then repo, with bot and merge commits
-excluded. `scripts/fetch-github.mjs` uses `GITHUB_TOKEN` for the REST calls and, when the
-`GH_CONTRIB_TOKEN` Actions secret is set (a classic PAT with `read:user`), GraphQL for private
-plus public contribution levels. Without that secret it falls back to GitHub's public
-contributions fragment. Only `{ date, level }` entries and public commit titles are stored —
-never private repo names or messages.
+excluded. Only the newest day's two commits show until the small "Show all" control is used;
+that disclosure is CSS only. `scripts/fetch-github.mjs` uses `GITHUB_TOKEN` for the REST calls
+and, when the `GH_CONTRIB_TOKEN` Actions secret is set (a classic PAT with `read:user`), GraphQL
+for private plus public contribution levels. Without that secret it falls back to GitHub's
+public contributions fragment. Only `{ date, level }` entries and public commit titles are
+stored — never private repo names or messages.
 
 The daily bot commit is the single exception to "never ship unreviewed work": it touches only
 `src/data/activity.json`, `src/data/github.json` and `public/covers/`, and the same run builds,
@@ -132,6 +133,11 @@ the pull request is merged and the same build ships. Never ship unreviewed work.
 - The name is the page's one large thing. Sections are separated by space, not by rules;
   section titles hang in a left column with their links in the right one. The quote is
   the page's one full-bleed field of colour (`--panel`), opened by an accent quotation mark.
+- Latest commits is a full-width block between Now and Featured, opening with the same tiny
+  11px sentence-case label as Now's groups; that label opens the GitHub profile. The tree is
+  its own shape: a date label, repos and commits hanging from CSS elbows, capped at the newest
+  day's two commits until the small "Show all" pill unfolds the rest with a CSS-only
+  height/opacity transition (a hidden checkbox, no script). The heatmap sits under it.
 - Now is a coda to the intro, not a section: it starts close to the bio and stays one
   left-aligned cluster of two groups, each a tiny 11px sentence-case label over its
   content. The labels are also the exits — "Last played" opens the ListenBrainz profile (the

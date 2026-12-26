@@ -1,0 +1,38 @@
+---
+import type { RepoGroup } from '../data/github';
+
+interface Props {
+  repos: RepoGroup[];
+  profile: string;
+}
+
+const { repos, profile } = Astro.props;
+---
+
+<ul class="commit-repos">
+  {repos.map((repo) => (
+    <li class="commit-repo">
+      <a
+        class="commit-repo-name"
+        href={`${profile}/${repo.name}`}
+        target="_blank"
+        rel="noopener noreferrer"
+      >
+        {repo.name}
+      </a>
+      <ul class="commit-list">
+        {repo.commits.map((commit) => (
+          <li class="commit-item">
+            <a
+              href={`${profile}/${repo.name}/commit/${commit.sha}`}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              {commit.message}
+            </a>
+          </li>
+        ))}
+      </ul>
+    </li>
+  ))}
+</ul>
