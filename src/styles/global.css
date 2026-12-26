@@ -1115,7 +1115,10 @@
     font-size: 0.875rem;
   }
 
-  .commit-repos > li,
+  .commit-repos > li {
+    position: relative;
+  }
+
   .commit-list > li {
     position: relative;
     padding-left: 0.95rem;
@@ -1126,8 +1129,7 @@
     margin-top: 0.3rem;
   }
 
-  .commit-repos > li::before,
-  .commit-repos > li::after,
+  /* Only commits hang from elbows; no spine stub beside a repo name. */
   .commit-list > li::before,
   .commit-list > li::after {
     content: '';
@@ -1135,21 +1137,18 @@
     left: 0;
   }
 
-  .commit-repos > li::before,
   .commit-list > li::before {
     top: 0.72em;
     width: 0.55rem;
     border-top: 1px solid var(--rule);
   }
 
-  .commit-repos > li::after,
   .commit-list > li::after {
     top: 0;
     bottom: 0;
     border-left: 1px solid var(--rule);
   }
 
-  .commit-repos > li:last-child::after,
   .commit-list > li:last-child::after {
     bottom: auto;
     height: 0.72em;
@@ -1413,7 +1412,6 @@
       padding-left: 0.7rem;
     }
 
-    .commit-repos > li::before,
     .commit-list > li::before {
       width: 0.4rem;
     }
