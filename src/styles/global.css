@@ -1023,6 +1023,7 @@
     display: flex;
     flex-wrap: wrap;
     align-items: center;
+    justify-content: space-between;
     gap: 0.5rem 1rem;
     margin-top: 0.85rem;
   }
@@ -1124,9 +1125,8 @@
     padding-left: 0.95rem;
   }
 
-  .commit-repo + .commit-repo,
-  .commit-item + .commit-item {
-    margin-top: 0.3rem;
+  .commit-repo + .commit-repo {
+    margin-top: 0.55rem;
   }
 
   /* Only commits hang from elbows; no spine stub beside a repo name. */

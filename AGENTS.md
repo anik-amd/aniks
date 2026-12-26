@@ -136,10 +136,10 @@ the pull request is merged and the same build ships. Never ship unreviewed work.
 - Latest commits is a full-width block between Now and Featured, opening with the same tiny
   11px sentence-case label as Now's groups; that label opens the GitHub profile. Dates hang in
   their own column on a single spine with an accent dot per day, and each day's repos and
-  commits hang from CSS elbows. The list starts at the newest day's two commits; a small
-  "Show more" pill unfolds the rest with a CSS-only height/opacity transition (a hidden
-  checkbox, no script), and once open a "Show all on GitHub" exit appears. The heatmap sits
-  under it.
+  commits hang from CSS elbows. Commit items butt together so the spine never breaks between
+  them. The list starts at the newest day's two commits; a small "Show more" pill on the right
+  unfolds the rest with a CSS-only height/opacity transition (a hidden checkbox, no script),
+  and once open a "More on GitHub" exit appears on the left. The heatmap sits under it.
 - Now is a coda to the intro, not a section: it starts close to the bio and stays one
   left-aligned cluster of two groups, each a tiny 11px sentence-case label over its
   content. The labels are also the exits — "Last played" opens the ListenBrainz profile (the
