@@ -273,6 +273,7 @@
   .section {
     display: grid;
     grid-template-columns: minmax(0, 12rem) minmax(0, 1fr);
+    grid-template-rows: auto 1fr;
     column-gap: 2rem;
     margin-top: clamp(3.25rem, 8vw, 4.5rem);
   }
@@ -1045,11 +1046,11 @@
     background-color: transparent;
   }
 
-  .h-0 { background-color: var(--heat-0); }
-  .h-1 { background-color: var(--heat-1); }
-  .h-2 { background-color: var(--heat-2); }
-  .h-3 { background-color: var(--heat-3); }
-  .h-4 { background-color: var(--heat-4); }
+  .h0 { background-color: var(--heat-0); }
+  .h1 { background-color: var(--heat-1); }
+  .h2 { background-color: var(--heat-2); }
+  .h3 { background-color: var(--heat-3); }
+  .h4 { background-color: var(--heat-4); }
 
   .quote::before {
     content: '\201C';
