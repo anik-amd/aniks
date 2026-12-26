@@ -936,7 +936,7 @@
   }
 
   .commit-day + .commit-day {
-    margin-top: 1.15rem;
+    margin-top: 0.5rem;
   }
 
   .commit-when {

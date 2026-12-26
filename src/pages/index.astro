@@ -337,14 +337,6 @@ const structuredData = {
             </div>
             {hasMoreCommits && (
               <div class="commits-actions">
-                <a
-                  class="commits-all"
-                  href={GITHUB.profile}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                >
-                  More on GitHub
-                </a>
                 <label class="commits-expand" for="commits-toggle">
                   <span class="commits-expand-more">Show more</span>
                   <span class="commits-expand-less">Show less</span>
@@ -361,6 +353,14 @@ const structuredData = {
                     <path d="m6 9 6 6 6-6" />
                   </svg>
                 </label>
+                <a
+                  class="commits-all"
+                  href={GITHUB.profile}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  More on GitHub
+                </a>
               </div>
             )}
           </div>
