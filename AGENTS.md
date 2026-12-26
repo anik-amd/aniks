@@ -17,7 +17,7 @@ Markdown blog and project pages are planned.
   the quote, IBM Plex Sans for everything else. Both are subset to Latin and live in
   `public/fonts/` with their OFL licences. Nothing is fetched from a font CDN and no third
   family is added. Raster assets are `public/og.png` and the cover thumbnails in
-  `public/covers/`. Covers are downloaded by the weekly snapshot, named by content hash and
+  `public/covers/`. Covers are downloaded by the daily snapshot, named by content hash and
   never hotlinked from Goodreads, ListenBrainz or the Cover Art Archive.
 
 ## Stack
@@ -30,37 +30,52 @@ Markdown blog and project pages are planned.
 
 ```
 src/consts.ts          site metadata, every link, the quote
-src/data/activity.json the weekly Now snapshot (bot-maintained)
+src/data/activity.json the daily Now snapshot (bot-maintained)
 src/data/activity.ts   validates that snapshot, drops anything malformed
+src/data/github.json   the daily GitHub heatmap and commits snapshot (bot-maintained)
+src/data/github.ts     validates that snapshot, drops anything malformed
 src/layouts/Base.astro <head>, theme bootstrap, masthead, footer
 src/components/        ThemeToggle
 src/pages/index.astro  the single page
 src/pages/404.astro    error page
 src/styles/global.css  all styling
-scripts/               fetch-activity.mjs (network), check-build.mjs (CI)
+scripts/               fetch-activity.mjs, fetch-github.mjs (network), check-build.mjs (CI)
 functions/             index.ts (live track swap), now-art.ts (art proxy)
-public/covers/         hash-named cover thumbnails, refreshed weekly
+public/covers/         hash-named cover thumbnails, refreshed daily
 public/                robots.txt, sitemap.xml, _headers, favicon.svg, og.png
 ```
 
 Links and copy live in `src/consts.ts`. Adding a link means editing that file, not the page.
 
-## Now snapshot
+## Snapshots
 
-The Now section reads `src/data/activity.json`; nothing fetches ListenBrainz or Goodreads during
-a build. `scripts/fetch-activity.mjs` refreshes the file weekly from CI (Mondays 05:17 UTC,
-plus manual dispatch). Goodreads has no usable feed any more, so the script reads its profile
-page; music comes from the public ListenBrainz listens endpoint for `anik-amd`, with no key.
-The script never fails a run — a blocked or broken source leaves the previous snapshot in
-place.
+Both snapshots are read at build time; nothing fetches ListenBrainz, Goodreads or GitHub during
+a build. CI runs `scripts/fetch-activity.mjs` and `scripts/fetch-github.mjs` daily (05:17 UTC,
+plus manual dispatch). Neither script ever fails a run — a blocked or broken source leaves
+the previous snapshot in place.
 
-The same run downloads album art and book covers into `public/covers/`, names each file by a
-hash of its bytes and deletes any cover nothing points at. That is why a cover path in the
-snapshot is always `/covers/<hash>.<ext>` and never a remote URL.
+### Now
 
-That weekly bot commit is the single exception to "never ship unreviewed work": it touches
-only `src/data/activity.json` and `public/covers/`, and the same run builds, tests and
-deploys the bytes it commits.
+The Now section reads `src/data/activity.json`. Goodreads has no usable feed any more, so the
+script reads its profile page; music comes from the public ListenBrainz listens endpoint for
+`anik-amd`, with no key. The same run downloads album art and book covers into
+`public/covers/`, names each file by a hash of its bytes and deletes any cover nothing points
+at. That is why a cover path in the snapshot is always `/covers/<hash>.<ext>` and never a
+remote URL.
+
+### GitHub
+
+The On GitHub section reads `src/data/github.json`: a contribution heatmap and the four most
+recent active days of own public commits, grouped by date then repo, with bot and merge commits
+excluded. `scripts/fetch-github.mjs` uses `GITHUB_TOKEN` for the REST calls and, when the
+`GH_CONTRIB_TOKEN` Actions secret is set (a classic PAT with `read:user`), GraphQL for private
+plus public contribution levels. Without that secret it falls back to GitHub's public
+contributions fragment. Only `{ date, level }` entries and public commit titles are stored —
+never private repo names or messages.
+
+The daily bot commit is the single exception to "never ship unreviewed work": it touches only
+`src/data/activity.json`, `src/data/github.json` and `public/covers/`, and the same run builds,
+tests and deploys the bytes it commits.
 
 ## Live track
 
