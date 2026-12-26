@@ -285,10 +285,15 @@
     margin-top: 1.35rem;
   }
 
-  /* Latest commits is a full-width block between Now and Featured. */
+  /*
+   * Latest commits is a full-width block between Now and Featured. Its top
+   * margin is small on purpose: the shelf above keeps 0.9rem of padding for
+   * the cover shadow, and the two add up to the same visible gap the intro
+   * leaves before Now.
+   */
   .section.github {
     display: block;
-    margin-top: clamp(1.75rem, 4vw, 2.25rem);
+    margin-top: 0.75rem;
   }
 
   .github .heatmap {
