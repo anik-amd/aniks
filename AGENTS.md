@@ -50,11 +50,13 @@ Links and copy live in `src/consts.ts`. Adding a link means editing that file, n
 ## Snapshots
 
 Both snapshots are read at build time; nothing fetches ListenBrainz, Hardcover or GitHub during
-a build. CI runs `scripts/fetch-activity.mjs` and `scripts/fetch-github.mjs` twice daily (05:17 and
-17:17 UTC, plus manual dispatch), because a single GitHub cron slot can lag or be skipped. Neither
-script ever fails a run — a blocked or broken source leaves the previous snapshot in place. The
-build check warns when a snapshot is over 30 hours old and fails past 60, so a stopped refresh is
-never silent.
+a build. CI runs `scripts/fetch-activity.mjs` and `scripts/fetch-github.mjs` four times a day (01:17,
+07:17, 13:17 and 19:17 UTC, plus manual dispatch), because GitHub's scheduler can lag or skip a
+single slot. Each snapshot carries `updated` (last real content change) and `checkedAt` (a
+once-a-day heartbeat written even when nothing changed), so a quiet shelf still proves the refresh
+ran. Neither script ever fails a run — a blocked or broken source leaves the previous snapshot in
+place. The build check warns when `checkedAt` is over 30 hours old and fails past 60, so a stopped
+refresh is never silent.
 
 ### Now
 
