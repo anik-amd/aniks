@@ -1,15 +1,15 @@
 /**
  * Offline tests for the parsers in scripts/fetch-activity.mjs.
  *
- * No network: every case runs against saved markup, including the AWS WAF
- * challenge stub Goodreads now answers a datacentre fetch with. Run with
- * `npm test` (after a build) or straight up:
+ * No network: every case runs against saved shapes, so a change to the
+ * Hardcover normalization is caught without a token and without a request.
+ * Run with `npm test` (after a build) or straight up:
  *
  *   node scripts/test-activity.mjs
  */
 import { execFile } from 'node:child_process';
 import { pathToFileURL } from 'node:url';
-import { isChallenge, parseBooks, normalizeWidget } from './fetch-activity.mjs';
+import { parseHardcover } from './fetch-activity.mjs';
 
 const errors = [];
 let checks = 0;
@@ -29,112 +29,84 @@ const equal = (actual, expected, what) => {
   if (a !== e) throw new Error(`${what}: expected ${e}, got ${a}`);
 };
 
-// --- The bot wall ----------------------------------------------------------
-// A 202 with the challenge stub is the wall; a real page is not.
-const WAF_STUB = `<!DOCTYPE html><html><head><title></title>
-<script type="text/javascript">
-window.gokuProps = {"key":"AQIDAHjcYu","iv":"A6xGxgDWnwAAIJ+i"};
-</script>
-<script src="https://ea457862827c.7e81b71c.ap-south-1.token.awswaf.com/ea457862827c/ca63136f72fb/b63fc4339d15/challenge.js"></script>
-</head><body><div id="challenge-container"></div></body></html>`;
-
-test('WAF stub at 202 is a challenge', () => {
-  if (!isChallenge(WAF_STUB, 202)) throw new Error('not detected as a challenge');
+// --- Hardcover rows --------------------------------------------------------
+const row = (overrides = {}) => ({
+  book: {
+    title: 'Do You See What I See?',
+    slug: 'do-you-see-what-i-see',
+    image: { url: 'https://assets.hardcover.app/books/123/456.jpg' },
+    contributions: [{ author: { name: 'Peter Swanson' } }],
+    ...overrides,
+  },
 });
 
-test('short 202 body is a challenge even without markers', () => {
-  if (!isChallenge('<html><body>noop</body></html>', 202)) throw new Error('short 202 missed');
+test('a row becomes title, author, url and image', () => {
+  const books = parseHardcover([row()]);
+  equal(books.length, 1, 'book count');
+  equal(
+    books[0],
+    {
+      title: 'Do You See What I See?',
+      author: 'Peter Swanson',
+      url: 'https://hardcover.app/books/do-you-see-what-i-see',
+      image: 'https://assets.hardcover.app/books/123/456.jpg',
+    },
+    'normalized book',
+  );
 });
 
-test('a real page is not a challenge', () => {
-  const page = `<html><body>${'<div>book row</div>'.repeat(2000)}</body></html>`;
-  if (isChallenge(page, 200)) throw new Error('real page flagged as a challenge');
+test('an empty shelf parses to no books', () => {
+  equal(parseHardcover([]), [], 'empty shelf');
 });
 
-test('a 200 with the challenge script is still a challenge', () => {
-  if (!isChallenge(WAF_STUB, 200)) throw new Error('marker not detected at 200');
+test('a missing or malformed payload parses to no books', () => {
+  equal(parseHardcover(null), [], 'null payload');
+  equal(parseHardcover(undefined), [], 'undefined payload');
+  equal(parseHardcover('nope'), [], 'string payload');
 });
 
-// --- Profile / review-list markup -----------------------------------------
-const PROFILE = `<div class="Updates">
-  <a class="bookTitle" href="/book/show/209891170-we-ll-prescribe-you-a-cat">
-    We'll Prescribe You a Cat
-  </a>
-  <a class="authorName" href="/author/show/1">Syou Ishida</a>
-  <img src="https://i.gr-assets.com/images/S/compressed.photo.goodreads.com/books/1l/2._SY75_.jpg" />
-</div>
-<div class="Updates">
-  <a class="bookTitle" href="/book/show/246618262-do-you-see">Do You See What I See? (Series, #2)</a>
-  <a class="authorName" href="/author/show/2">Peter Swanson</a>
-  <img src="https://i.gr-assets.com/images/S/compressed.photo.goodreads.com/books/3l/4._SY75_.jpg" />
-</div>`;
-
-test('profile bookTitle anchors parse', () => {
-  const books = parseBooks(PROFILE);
-  equal(books.length, 2, 'book count');
-  equal(books[0].title, "We'll Prescribe You a Cat", 'first title');
-  equal(books[0].author, 'Syou Ishida', 'first author');
-  equal(books[0].url, 'https://www.goodreads.com/book/show/209891170-we-ll-prescribe-you-a-cat', 'first url');
+test('a row without a slug is dropped, because it has no link', () => {
+  equal(parseHardcover([row({ slug: null })]).length, 0, 'slugless row');
 });
 
-test('series suffix is stripped from a title', () => {
-  const books = parseBooks(PROFILE);
-  equal(books[1].title, 'Do You See What I See?', 'series title');
+test('a row without a title is dropped', () => {
+  equal(parseHardcover([row({ title: null })]).length, 0, 'titleless row');
 });
 
-test('cover thumbnail is widened to 318px', () => {
-  const books = parseBooks(PROFILE);
-  if (!books[0].image.includes('._SX318_.')) throw new Error(`image not enlarged: ${books[0].image}`);
+test('markup in a title is stripped, not rendered', () => {
+  const books = parseHardcover([row({ title: '<b>We&rsquo;ll</b> Prescribe You a Cat' })]);
+  equal(books[0].title, 'We\u2019ll Prescribe You a Cat', 'title cleaned');
+});
+
+test('a relative image path is made absolute', () => {
+  const books = parseHardcover([row({ image: { url: '/books/123/456.jpg' } })]);
+  equal(books[0].image, 'https://hardcover.app/books/123/456.jpg', 'absolute image');
+});
+
+test('a row without an image keeps no image', () => {
+  const books = parseHardcover([row({ image: null })]);
+  equal(books[0].image, '', 'no image');
+});
+
+test('the first contribution is the author', () => {
+  const books = parseHardcover([
+    row({
+      contributions: [
+        { author: { name: '' } },
+        { author: { name: 'Benjamin Percy' } },
+      ],
+    }),
+  ]);
+  equal(books[0].author, 'Benjamin Percy', 'author skips empty names');
 });
 
 test('more than three books are capped', () => {
-  const many = Array.from(
-    { length: 7 },
-    (_, index) =>
-      `<a class="bookTitle" href="/book/show/${index}-book-${index}">Book ${index}</a><a class="authorName">A</a>`,
-  ).join('');
-  equal(parseBooks(many).length, 3, 'cap');
+  const many = Array.from({ length: 6 }, (_, index) => row({ slug: `book-${index}`, title: `Book ${index}` }));
+  equal(parseHardcover(many).length, 3, 'cap');
 });
 
 test('duplicate books collapse to one entry', () => {
-  const twice = `<a class="bookTitle" href="/book/show/1-x">X</a><a class="authorName">A</a>
-    <a class="bookTitle" href="/book/show/1-x">X</a><a class="authorName">A</a>`;
-  equal(parseBooks(twice).length, 1, 'dedupe');
-});
-
-test('microdata anchors are the fallback', () => {
-  const micro = `<a href="/book/show/5-y" itemprop="name">Y</a><a class="authorName">B</a>`;
-  const books = parseBooks(micro);
-  equal(books.length, 1, 'microdata count');
-  equal(books[0].title, 'Y', 'microdata title');
-});
-
-test('the WAF stub parses to no books', () => {
-  equal(parseBooks(WAF_STUB).length, 0, 'stub books');
-});
-
-// --- Widget markup --------------------------------------------------------
-// The widget ships a JavaScript string with escaped quotes and tags.
-const WIDGET = `  var widget_code = '  <div class=\\"gr_custom_container_\\">\\n    <div class=\\"gr_custom_each_container_\\">\\n          <div class=\\"gr_custom_book_container_\\">\\n            <a title=\\"Do You See What I See?\\" href=\\"https://www.goodreads.com/review/show/9195502242?utm_medium=api\\"><img alt=\\"Do You See What I See?\\" src=\\"https://i.gr-assets.com/images/S/compressed.photo.goodreads.com/books/1771865720l/246618262._SY75_.jpg\\" /><\\/a>\\n<\\/div>\\n          <div class=\\"gr_custom_title_\\">\\n            <a href=\\"https://www.goodreads.com/review/show/9195502242?utm_medium=api\\">Do You See What I See?<\\/a>\\n          <\\/div>\\n          <div class=\\"gr_custom_author_\\">\\n            by <a href=\\"https://www.goodreads.com/author/show/7142445.Peter_Swanson\\">Peter  Swanson<\\/a>\\n          <\\/div>\\n      <\\/div>\\n      <div class=\\"gr_custom_each_container_\\">\\n          <div class=\\"gr_custom_title_\\">\\n            <a href=\\"https://www.goodreads.com/review/show/9093864008?utm_medium=api\\">Exoplanet<\\/a>\\n          <\\/div>\\n          <div class=\\"gr_custom_author_\\">\\n            by <a href=\\"https://www.goodreads.com/author/show/215907.Benjamin_Percy\\">Benjamin Percy<\\/a>\\n          <\\/div>\\n      <\\/div>\\n  <\\/div>\\n'`;
-
-test('widget escapes are normalised', () => {
-  const plain = normalizeWidget(WIDGET);
-  if (plain.includes('\\"') || plain.includes('<\\/')) throw new Error('escapes survived');
-  if (!plain.includes('class="gr_custom_title_"')) throw new Error('title class not unescaped');
-});
-
-test('widget books parse with title, author and url', () => {
-  const books = parseBooks(WIDGET);
-  equal(books.length, 2, 'widget book count');
-  equal(books[0].title, 'Do You See What I See?', 'widget first title');
-  equal(books[0].author, 'Peter Swanson', 'widget first author (by stripped, spaces collapsed)');
-  equal(books[0].url, 'https://www.goodreads.com/review/show/9195502242', 'widget url without query');
-  if (!books[0].image.includes('._SX318_.')) throw new Error('widget cover not enlarged');
-  equal(books[1].title, 'Exoplanet', 'widget second title');
-});
-
-test('an empty page parses to no books', () => {
-  equal(parseBooks('<html><body><p>nothing here</p></body></html>').length, 0, 'empty');
+  equal(parseHardcover([row(), row()]).length, 1, 'dedupe');
 });
 
 // --- The script itself stays importable and offline ------------------------

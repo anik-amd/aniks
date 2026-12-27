@@ -11,8 +11,11 @@ on:
         type: boolean
         default: false
   # The Now and GitHub snapshots are refreshed daily, then the same build ships.
+  # GitHub's scheduler is best-effort and can lag by hours or skip a day, so the
+  # refresh runs twice a day: a missed slot still lands within ~12 hours.
   schedule:
     - cron: '17 5 * * *'
+    - cron: '17 17 * * *'
 
 # One run per ref; new pushes cancel older ones. Keeps Actions minutes down.
 concurrency:
@@ -37,15 +40,18 @@ jobs:
         with:
           node-version: '22'
 
-      # ListenBrainz, Goodreads and GitHub are read here once a day, never
+      # ListenBrainz, Hardcover and GitHub are read here once a day, never
       # during a build. A manual dispatch refreshes too, which is how a branch
       # preview can show live data without committing anything.
       # GH_CONTRIB_TOKEN is a read:user PAT so private contributions count too.
+      # HARDCOVER_USERNAME/HARDCOVER_TOKEN are the account and a read:library PAT.
       - name: Refresh the snapshots
         if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GH_CONTRIB_TOKEN: ${{ secrets.GH_CONTRIB_TOKEN }}
+          HARDCOVER_USERNAME: ${{ secrets.HARDCOVER_USERNAME }}
+          HARDCOVER_TOKEN: ${{ secrets.HARDCOVER_TOKEN }}
         run: |
           node scripts/fetch-activity.mjs
           node scripts/fetch-github.mjs

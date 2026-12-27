@@ -139,18 +139,18 @@ if (existsSync(path('index.html'))) {
   }
 
   if (hasBooks) {
-    // The shelf emits /book/show/ from the profile and /review/show/ from the
-    // review list and the widget. Both are real book links; accept either.
+    // Hardcover book pages are /books/<slug>. The shelf is the only source of
+    // these links now, so the count must match the snapshot exactly.
     const links = [
-      ...html.matchAll(/href="(https:\/\/www\.goodreads\.com\/(?:book|review)\/show\/[^"]+)"/g),
+      ...html.matchAll(/href="(https:\/\/hardcover\.app\/books\/[^"]+)"/g),
     ];
-    if (links.length === 0) fail('no Goodreads book links in the Now section');
+    if (links.length === 0) fail('no Hardcover book links in the Now section');
     if (links.length < snapshot.books.length) {
       fail(`only ${links.length} book links for ${snapshot.books.length} shelf entries`);
     }
     expect(
-      /href="https:\/\/www\.goodreads\.com\/anik_amd"/,
-      'the shelf has no See more link',
+      /href="https:\/\/hardcover\.app\/@anik"/,
+      'the shelf has no Hardcover profile exit',
     );
   }
 
@@ -181,6 +181,28 @@ if (existsSync(path('index.html'))) {
   if (Array.isArray(github.recent) && github.recent.length > 0) {
     expect(/class="commit-days"/, 'recent commits tree missing');
     expect(/class="commit-repo-name"/, 'commit repo names missing');
+  }
+
+  // Snapshot freshness: a scheduled refresh that silently stopped firing is
+  // the failure mode this guards. Warn loudly first, fail after two days.
+  const MAX_AGE_HOURS = 30;
+  const FAIL_AGE_HOURS = 60;
+  const age = (stamp) => {
+    const time = Date.parse(stamp ?? '');
+    return Number.isNaN(time) ? Infinity : (Date.now() - time) / 3_600_000;
+  };
+  for (const [name, stamp] of [
+    ['activity.json', snapshot.updated],
+    ['github.json', github.updated],
+  ]) {
+    const hours = age(stamp);
+    if (!Number.isFinite(hours)) {
+      fail(`${name} has no readable "updated" timestamp`);
+    } else if (hours > FAIL_AGE_HOURS) {
+      fail(`${name} is ${Math.round(hours)}h old, the daily refresh has stopped`);
+    } else if (hours > MAX_AGE_HOURS) {
+      console.log(`::warning title=stale snapshot::${name} is ${Math.round(hours)}h old`);
+    }
   }
 
   // Weight budget

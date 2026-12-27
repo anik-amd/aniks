@@ -219,10 +219,10 @@ const structuredData = {
           <div class="now-reading">
             <a
               class="now-label"
-              href={NOW_PROFILES.goodreads}
+              href={NOW_PROFILES.hardcover}
               target="_blank"
               rel="noopener noreferrer"
-              aria-label="See all of my books on Goodreads"
+              aria-label="See all of my books on Hardcover"
             >
               Reading
             </a>
@@ -233,7 +233,7 @@ const structuredData = {
                     href={book.url}
                     target="_blank"
                     rel="noopener noreferrer"
-                    aria-label={`${book.title}${book.author ? ` by ${book.author}` : ''}, on Goodreads`}
+                    aria-label={`${book.title}${book.author ? ` by ${book.author}` : ''}, on Hardcover`}
                   >
                     {book.cover ? (
                       <img
