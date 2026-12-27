@@ -1,6 +1,6 @@
 {
-  "updated": "2026-12-27T08:41:51.184Z",
-  "checkedAt": "2026-12-27T08:41:51.184Z",
+  "updated": "2026-12-27T22:21:58.512Z",
+  "checkedAt": "2026-12-27T22:21:58.512Z",
   "profile": "https://github.com/anik-amd",
   "total": 1171,
   "calendar": [
@@ -1470,6 +1470,19 @@
       "date": "2026-12-27",
       "repos": [
         {
+          "name": "Voice",
+          "commits": [
+            {
+              "sha": "9fbf506c899b85840a2307b91c20eace63509709",
+              "message": "Disable R8 minification for fork release builds"
+            },
+            {
+              "sha": "bd7d8432098175874d99f2f2b83942c0a15c526d",
+              "message": "Add cloud-only dev workflow and fork patch releases"
+            }
+          ]
+        },
+        {
           "name": "aniks",
           "commits": [
             {
@@ -1479,19 +1492,6 @@
             {
               "sha": "6f2b0eedbf7e77f51fc15aa233b809f8fa04997a",
               "message": "fix(worker): report read failures and never let one veto a stale snapshot"
-            }
-          ]
-        },
-        {
-          "name": "Voice",
-          "commits": [
-            {
-              "sha": "a6e041e349a7b3c719a75332b2fb41fb7c15b1ac",
-              "message": "Update README to remove download and contributing info"
-            },
-            {
-              "sha": "ff5a74f752ff36504d450b2332c2dc3299824312",
-              "message": "Update README with features of personal fork"
             }
           ]
         }
