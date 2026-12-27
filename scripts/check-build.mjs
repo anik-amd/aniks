@@ -139,8 +139,15 @@ if (existsSync(path('index.html'))) {
   }
 
   if (hasBooks) {
-    const links = [...html.matchAll(/href="(https:\/\/www\.goodreads\.com\/book\/show\/[^"]+)"/g)];
+    // The shelf emits /book/show/ from the profile and /review/show/ from the
+    // review list and the widget. Both are real book links; accept either.
+    const links = [
+      ...html.matchAll(/href="(https:\/\/www\.goodreads\.com\/(?:book|review)\/show\/[^"]+)"/g),
+    ];
     if (links.length === 0) fail('no Goodreads book links in the Now section');
+    if (links.length < snapshot.books.length) {
+      fail(`only ${links.length} book links for ${snapshot.books.length} shelf entries`);
+    }
     expect(
       /href="https:\/\/www\.goodreads\.com\/anik_amd"/,
       'the shelf has no See more link',

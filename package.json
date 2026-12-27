@@ -9,7 +9,7 @@
   "scripts": {
     "dev": "astro dev",
     "build": "astro build",
-    "test": "node scripts/check-build.mjs",
+    "test": "node scripts/test-activity.mjs && node scripts/check-build.mjs",
     "preview": "astro preview",
     "astro": "astro"
   },

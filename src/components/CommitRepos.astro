@@ -7,6 +7,10 @@ interface Props {
 }
 
 const { repos, profile } = Astro.props;
+
+// Commits read as owner/repo, the way GitHub names them.
+const owner = profile.replace(/\/+$/, '').split('/').pop() ?? '';
+const label = (name: string) => (owner ? `${owner}/${name}` : name);
 ---
 
 <ul class="commit-repos">
@@ -18,7 +22,7 @@ const { repos, profile } = Astro.props;
         target="_blank"
         rel="noopener noreferrer"
       >
-        {repo.name}
+        {label(repo.name)}
       </a>
       <ul class="commit-list">
         {repo.commits.map((commit) => (
