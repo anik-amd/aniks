@@ -10,6 +10,10 @@ on:
         description: Commit the refreshed snapshots instead of only building them
         type: boolean
         default: false
+      prove:
+        description: Force the refresh backstop to dispatch this workflow once
+        type: boolean
+        default: false
   # One refresh a day at 18:17 UTC, which is 00:17 Asia/Dhaka. GitHub's
   # scheduler is best-effort here: it has run this repo 7-17 hours late, and a
   # slot can be skipped outright. Each snapshot carries a `checkedAt`
@@ -193,11 +197,25 @@ jobs:
           printf '%s' "$REFRESH_DISPATCH_TOKEN" \
             | npx --yes wrangler@4 secret put REFRESH_TOKEN --config worker/wrangler.jsonc
 
-      - name: Show the registered cron
+      # A one-off proof that the backstop really wakes GitHub: force a check,
+      # print the Worker's answer, and leave the dispatch it starts to run on
+      # its own. Guarded by an input so a dispatched run never proves again and
+      # the two cannot bounce off each other. The deploy log above already shows
+      # the registered `schedule: 17 20 * * *`.
+      - name: Prove the backstop dispatches
+        if: github.event.inputs.prove == 'true'
         env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-        run: npx --yes wrangler@4 triggers --config worker/wrangler.jsonc
+          REFRESH_DISPATCH_TOKEN: ${{ secrets.REFRESH_DISPATCH_TOKEN }}
+        run: |
+          if [ -z "$REFRESH_DISPATCH_TOKEN" ]; then
+            echo "::warning::REFRESH_DISPATCH_TOKEN is not set, cannot prove the backstop."
+            exit 1
+          fi
+          curl -fsS -X POST \
+            -H "authorization: Bearer $REFRESH_DISPATCH_TOKEN" \
+            "https://aniks-refresh-backstop.anikahmed0091.workers.dev/run?force=1" \
+            | tee /dev/stderr | grep -q '"dispatched":true' \
+            || { echo "the backstop did not dispatch"; exit 1; }
 
       - name: Smoke test production
         run: |
