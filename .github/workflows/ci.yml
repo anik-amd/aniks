@@ -23,9 +23,11 @@ on:
     - cron: '17 18 * * *'
 
 # One run per ref; new pushes cancel older ones. Keeps Actions minutes down.
+# A dispatched run never cancels: the backstop's own dispatch would otherwise
+# kill the run that just proved it (and could cut a deploy mid-smoke-test).
 concurrency:
   group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name != 'workflow_dispatch' }}
 
 permissions:
   contents: read
