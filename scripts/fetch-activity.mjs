@@ -137,11 +137,18 @@ export const parseHardcover = (rows) => {
   return books;
 };
 
-/** Resolves the account's numeric id, which `user_books` is keyed by. */
+/**
+ * Resolves the account's numeric id, which `user_books` is keyed by.
+ *
+ * The `username` column is `citext`, which Hasura refuses to compare against a
+ * `String!` variable. The name is validated and quoted into the query instead,
+ * which is the form Hardcover's own docs use.
+ */
 const hardcoverUserId = async (username, token) => {
+  if (!/^[A-Za-z0-9_]+$/.test(username)) throw new Error(`invalid Hardcover username: ${username}`);
   const data = await hardcoverQuery(
-    'query($username: String!) { users(where: {username: {_eq: $username}}) { id } }',
-    { username },
+    `{ users(where: {username: {_eq: "${username}"}}) { id } }`,
+    {},
     token,
   );
   const id = data?.users?.[0]?.id;
@@ -289,10 +296,14 @@ const main = async () => {
 
   // A failed fetch keeps the previous shelf; an empty shelf is a real answer
   // and clears it, which is how the Reading block hides when nothing is open.
+  // Previous entries from the old Goodreads snapshot are not kept: the page
+  // rejects them, so carrying them forward would only poison the build.
   const rawBooks = await readBooks().catch((error) => {
     warn(`books: ${error.message}`);
     annotate(`books: ${error.message}`);
-    return previous?.books ?? [];
+    return (previous?.books ?? []).filter((book) =>
+      /^https:\/\/(?:[a-z0-9-]+\.)?hardcover\.app\//.test(book?.url ?? ''),
+    );
   });
 
   const books = [];
