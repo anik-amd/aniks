@@ -1,7 +1,8 @@
 {
-  "updated": "2026-12-27T06:46:21.340Z",
+  "updated": "2026-12-27T06:59:18.413Z",
+  "checkedAt": "2026-12-27T06:59:18.413Z",
   "profile": "https://github.com/anik-amd",
-  "total": 1162,
+  "total": 1164,
   "calendar": [
     {
       "date": "2025-12-28",
@@ -1469,28 +1470,28 @@
       "date": "2026-12-27",
       "repos": [
         {
-          "name": "aniks",
+          "name": "Voice",
           "commits": [
             {
-              "sha": "8f50b9f727336599084f677140673a436d031107",
-              "message": "fix(activity): keep the reading shelf refreshing past the Goodreads bot wall (#28)"
+              "sha": "ff5a74f752ff36504d450b2332c2dc3299824312",
+              "message": "Update README with features of personal fork"
             },
             {
-              "sha": "fc60cfdb708f7d272fb6a2b4cd0e53ea582595ad",
-              "message": "chore: remove Infinite Backlog link (#24)"
+              "sha": "5d0035550bccab3049e08c4e8454cd6ee29f9c9d",
+              "message": "Run the sleep timer tests too"
             }
           ]
         },
         {
-          "name": "Voice",
+          "name": "aniks",
           "commits": [
             {
-              "sha": "5d0035550bccab3049e08c4e8454cd6ee29f9c9d",
-              "message": "Run the sleep timer tests too"
+              "sha": "7e6be63eb90d4b09c08f4b272c39d7d458b8fd93",
+              "message": "feat(activity): read the shelf from Hardcover and refresh twice daily (#29)"
             },
             {
-              "sha": "fd01b687f7ded0788e59ed6b202f742e7d89846b",
-              "message": "Build the foss flavor in the personal APK workflow"
+              "sha": "8f50b9f727336599084f677140673a436d031107",
+              "message": "fix(activity): keep the reading shelf refreshing past the Goodreads bot wall (#28)"
             }
           ]
         }

@@ -10,12 +10,15 @@ on:
         description: Commit the refreshed snapshots instead of only building them
         type: boolean
         default: false
-  # The Now and GitHub snapshots are refreshed daily, then the same build ships.
-  # GitHub's scheduler is best-effort and can lag by hours or skip a day, so the
-  # refresh runs twice a day: a missed slot still lands within ~12 hours.
+  # The Now and GitHub snapshots are refreshed four times a day, then the same
+  # build ships. GitHub's scheduler is best-effort and can lag or skip a slot,
+  # so several spaced attempts plus the daily heartbeat in each snapshot keep
+  # the refresh from going a day (or more) without landing.
   schedule:
-    - cron: '17 5 * * *'
-    - cron: '17 17 * * *'
+    - cron: '17 1 * * *'
+    - cron: '17 7 * * *'
+    - cron: '17 13 * * *'
+    - cron: '17 19 * * *'
 
 # One run per ref; new pushes cancel older ones. Keeps Actions minutes down.
 concurrency:
