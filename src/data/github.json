@@ -1,7 +1,7 @@
 {
-  "updated": "2026-12-27T06:04:00.555Z",
+  "updated": "2026-12-27T06:46:21.340Z",
   "profile": "https://github.com/anik-amd",
-  "total": 1161,
+  "total": 1162,
   "calendar": [
     {
       "date": "2025-12-28",
@@ -1469,6 +1469,19 @@
       "date": "2026-12-27",
       "repos": [
         {
+          "name": "aniks",
+          "commits": [
+            {
+              "sha": "8f50b9f727336599084f677140673a436d031107",
+              "message": "fix(activity): keep the reading shelf refreshing past the Goodreads bot wall (#28)"
+            },
+            {
+              "sha": "fc60cfdb708f7d272fb6a2b4cd0e53ea582595ad",
+              "message": "chore: remove Infinite Backlog link (#24)"
+            }
+          ]
+        },
+        {
           "name": "Voice",
           "commits": [
             {
@@ -1478,15 +1491,6 @@
             {
               "sha": "fd01b687f7ded0788e59ed6b202f742e7d89846b",
               "message": "Build the foss flavor in the personal APK workflow"
-            }
-          ]
-        },
-        {
-          "name": "aniks",
-          "commits": [
-            {
-              "sha": "fc60cfdb708f7d272fb6a2b4cd0e53ea582595ad",
-              "message": "chore: remove Infinite Backlog link (#24)"
             }
           ]
         }
