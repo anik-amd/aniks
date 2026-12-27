@@ -18,7 +18,7 @@ Markdown blog and project pages are planned.
   `public/fonts/` with their OFL licences. Nothing is fetched from a font CDN and no third
   family is added. Raster assets are `public/og.png` and the cover thumbnails in
   `public/covers/`. Covers are downloaded by the daily snapshot, named by content hash and
-  never hotlinked from Goodreads, ListenBrainz or the Cover Art Archive.
+  never hotlinked from Hardcover, ListenBrainz or the Cover Art Archive.
 
 ## Stack
 
@@ -49,16 +49,20 @@ Links and copy live in `src/consts.ts`. Adding a link means editing that file, n
 
 ## Snapshots
 
-Both snapshots are read at build time; nothing fetches ListenBrainz, Goodreads or GitHub during
-a build. CI runs `scripts/fetch-activity.mjs` and `scripts/fetch-github.mjs` daily (05:17 UTC,
-plus manual dispatch). Neither script ever fails a run — a blocked or broken source leaves
-the previous snapshot in place.
+Both snapshots are read at build time; nothing fetches ListenBrainz, Hardcover or GitHub during
+a build. CI runs `scripts/fetch-activity.mjs` and `scripts/fetch-github.mjs` twice daily (05:17 and
+17:17 UTC, plus manual dispatch), because a single GitHub cron slot can lag or be skipped. Neither
+script ever fails a run — a blocked or broken source leaves the previous snapshot in place. The
+build check warns when a snapshot is over 30 hours old and fails past 60, so a stopped refresh is
+never silent.
 
 ### Now
 
-The Now section reads `src/data/activity.json`. Goodreads has no usable feed any more, so the
-script reads its profile page; music comes from the public ListenBrainz listens endpoint for
-`anik-amd`, with no key. The same run downloads album art and book covers into
+The Now section reads `src/data/activity.json`. Books come from Hardcover's GraphQL API
+(`HARDCOVER_USERNAME` / `HARDCOVER_TOKEN`), asking only for the currently-reading shelf; an empty
+shelf clears the list, which hides the Reading block. Music comes from the public ListenBrainz
+listens endpoint for `anik-amd`, with no key. The same run downloads album art and book covers
+into
 `public/covers/`, names each file by a hash of its bytes and deletes any cover nothing points
 at. That is why a cover path in the snapshot is always `/covers/<hash>.<ext>` and never a
 remote URL.
@@ -143,7 +147,7 @@ the pull request is merged and the same build ships. Never ship unreviewed work.
 - Now is a coda to the intro, not a section: it starts close to the bio and stays one
   left-aligned cluster of two groups, each a tiny 11px sentence-case label over its
   content. The labels are also the exits — "Last played" opens the ListenBrainz profile (the
-  whole player does), "Reading" opens the Goodreads shelf — so there is no separate
+  whole player does), "Reading" opens the Hardcover profile — so there is no separate
   "See more" link. A lone book shows its cover, title and author; two or three show
   covers only and scroll sideways. Album art and covers share one shadow token and read
   as objects, not pictures in frames; covers lift on hover. Covers are the only images
