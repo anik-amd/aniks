@@ -1,36 +1,8 @@
 {
-  "updated": "2026-12-26T16:09:57.346Z",
+  "updated": "2026-12-27T06:04:00.555Z",
   "profile": "https://github.com/anik-amd",
-  "total": 1145,
+  "total": 1161,
   "calendar": [
-    {
-      "date": "2025-12-21",
-      "level": 0
-    },
-    {
-      "date": "2025-12-22",
-      "level": 0
-    },
-    {
-      "date": "2025-12-23",
-      "level": 0
-    },
-    {
-      "date": "2025-12-24",
-      "level": 0
-    },
-    {
-      "date": "2025-12-25",
-      "level": 0
-    },
-    {
-      "date": "2025-12-26",
-      "level": 0
-    },
-    {
-      "date": "2025-12-27",
-      "level": 0
-    },
     {
       "date": "2025-12-28",
       "level": 0
@@ -1486,9 +1458,58 @@
     {
       "date": "2026-12-26",
       "level": 1
+    },
+    {
+      "date": "2026-12-27",
+      "level": 1
     }
   ],
   "recent": [
+    {
+      "date": "2026-12-27",
+      "repos": [
+        {
+          "name": "Voice",
+          "commits": [
+            {
+              "sha": "5d0035550bccab3049e08c4e8454cd6ee29f9c9d",
+              "message": "Run the sleep timer tests too"
+            },
+            {
+              "sha": "fd01b687f7ded0788e59ed6b202f742e7d89846b",
+              "message": "Build the foss flavor in the personal APK workflow"
+            }
+          ]
+        },
+        {
+          "name": "aniks",
+          "commits": [
+            {
+              "sha": "fc60cfdb708f7d272fb6a2b4cd0e53ea582595ad",
+              "message": "chore: remove Infinite Backlog link (#24)"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "date": "2026-12-26",
+      "repos": [
+        {
+          "name": "aniks",
+          "commits": [
+            {
+              "sha": "e194c30485bcb27a36f20b8b797b5e76d16169a7",
+              "message": "style: match the gap above latest commits to the intro gap"
+            },
+            {
+              "sha": "358e6612d72565b915f0b0b93528a101032060df",
+              "message": "fix: show more on the left, GitHub exit on the right, tighter day gaps"
+            }
+          ]
+        }
+      ]
+    },
     {
       "date": "2026-12-24",
       "repos": [
@@ -1516,42 +1537,6 @@
             {
               "sha": "69b4d01b5006a177b51e1e94049b724addcf4c54",
               "message": "Count merged timeline entries in the game tab badge"
-            }
-          ]
-        }
-      ]
-    },
-    {
-      "date": "2026-12-21",
-      "repos": [
-        {
-          "name": "playtime",
-          "commits": [
-            {
-              "sha": "4a73f05cf5b5e71e1769eb461bf54071630f438a",
-              "message": "Note that releases must be deployed from the release artifact"
-            },
-            {
-              "sha": "42e43b882fd0506600c571e00491b2c8915d6c9e",
-              "message": "Release 0.3.0"
-            }
-          ]
-        }
-      ]
-    },
-    {
-      "date": "2026-12-18",
-      "repos": [
-        {
-          "name": "aniks",
-          "commits": [
-            {
-              "sha": "e4b4f67fa0747229663b465eebdfdfad3978fde8",
-              "message": "style: wrap the Infinite Backlog loop in a circle badge"
-            },
-            {
-              "sha": "83f6a42951ee3b6ca21dddbe77d32518b76e3e77",
-              "message": "style: scale Infinite Backlog loop to fill its icon box"
             }
           ]
         }
