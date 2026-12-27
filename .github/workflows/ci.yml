@@ -211,6 +211,14 @@ jobs:
             echo "::warning::REFRESH_DISPATCH_TOKEN is not set, cannot prove the backstop."
             exit 1
           fi
+          # First an ordinary check: with the snapshots this run just wrote, the
+          # backstop must stay quiet. That is the behaviour every other day.
+          curl -fsS -X POST \
+            -H "authorization: Bearer $REFRESH_DISPATCH_TOKEN" \
+            "https://aniks-refresh-backstop.anikahmed0091.workers.dev/run" \
+            | tee /dev/stderr | grep -q '"dispatched":false' \
+            || { echo "the backstop did not stay quiet on fresh snapshots"; exit 1; }
+          # Then the real path: force one dispatch and let it run on its own.
           curl -fsS -X POST \
             -H "authorization: Bearer $REFRESH_DISPATCH_TOKEN" \
             "https://aniks-refresh-backstop.anikahmed0091.workers.dev/run?force=1" \

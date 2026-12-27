@@ -56,11 +56,27 @@ test('an unreadable timestamp counts as stale, not as fresh', () => {
   equal(needsRefresh([broken], now).refresh, true, 'refresh');
 });
 
-test('a failed fetch never dispatches blind', () => {
-  const failed = { name: 'activity.json', ok: false, status: 500 };
+test('a failed fetch never dispatches when the rest is fresh and readable', () => {
+  const failed = { name: 'activity.json', ok: false, cause: 'status 500' };
   const verdict = needsRefresh([failed, freshGit], now);
   equal(verdict.refresh, false, 'refresh');
-  equal(verdict.reasons[0].includes('could not read'), true, 'reason mentions the read failure');
+  equal(verdict.reasons.some((r) => r.includes('status 500')), true, 'the cause is reported');
+});
+
+test('one unreadable snapshot cannot veto a stale one', () => {
+  const failed = { name: 'activity.json', ok: false, cause: 'unreadable json' };
+  const old = { ...freshGit, checkedAt: hoursAgo(26) };
+  const verdict = needsRefresh([failed, old], now);
+  equal(verdict.refresh, true, 'refresh');
+  equal(verdict.reasons[0].startsWith('github.json is'), true, 'the stale read leads');
+});
+
+test('both snapshots unreadable stays quiet', () => {
+  const a = { name: 'activity.json', ok: false, cause: 'status 503' };
+  const b = { name: 'github.json', ok: false, cause: 'fetch failed' };
+  const verdict = needsRefresh([a, b], now);
+  equal(verdict.refresh, false, 'refresh');
+  equal(verdict.reasons[0].includes('could not read'), true, 'explains itself');
 });
 
 test('both snapshots missing is silence, not a dispatch', () => {

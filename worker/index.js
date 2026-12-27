@@ -33,14 +33,19 @@ export const needsRefresh = (snapshots, now = Date.now()) => {
     return { refresh: false, reasons: ['no snapshots read'] };
   }
 
-  const unreadable = snapshots.filter((snapshot) => !snapshot || snapshot.ok !== true);
-  if (unreadable.length > 0) {
-    const names = unreadable.map((snapshot) => snapshot?.name ?? 'unknown').join(', ');
-    return { refresh: false, reasons: [`could not read ${names}`] };
+  const readable = snapshots.filter((snapshot) => snapshot && snapshot.ok === true);
+  const failed = snapshots
+    .filter((snapshot) => !snapshot || snapshot.ok !== true)
+    .map((snapshot) => `${snapshot?.name ?? 'unknown'} (${snapshot?.cause ?? 'unreadable'})`);
+
+  // Nothing readable means the backstop has no evidence at all, so it stays
+  // quiet rather than starting a run on a guess.
+  if (readable.length === 0) {
+    return { refresh: false, reasons: [`could not read ${failed.join(', ')}`] };
   }
 
   const stale = [];
-  for (const snapshot of snapshots) {
+  for (const snapshot of readable) {
     const stamp = snapshot.checkedAt ?? snapshot.updated;
     const time = Date.parse(stamp ?? '');
     if (Number.isNaN(time)) {
@@ -53,8 +58,15 @@ export const needsRefresh = (snapshots, now = Date.now()) => {
     }
   }
 
-  if (stale.length === 0) return { refresh: false, reasons: ['snapshots are fresh'] };
-  return { refresh: true, reasons: stale };
+  // A snapshot that could not be read must not veto a real stale reading: one
+  // flaky fetch would otherwise switch the whole backstop off silently.
+  if (stale.length === 0) {
+    return {
+      refresh: false,
+      reasons: failed.length > 0 ? ['snapshots are fresh', ...failed] : ['snapshots are fresh'],
+    };
+  }
+  return { refresh: true, reasons: [...stale, ...failed] };
 };
 
 const readSnapshots = async (origin) => {
@@ -62,11 +74,18 @@ const readSnapshots = async (origin) => {
     SNAPSHOTS.map(async (name) => {
       try {
         const response = await fetch(`${origin}${name}`, { cf: { cacheTtl: 0 } });
-        if (!response.ok) return { name, ok: false, status: response.status };
-        const body = await response.json();
-        return { name, ok: true, checkedAt: body.checkedAt, updated: body.updated };
+        if (!response.ok) return { name, ok: false, cause: `status ${response.status}` };
+        const text = await response.text();
+        try {
+          const body = JSON.parse(text);
+          return { name, ok: true, checkedAt: body.checkedAt, updated: body.updated };
+        } catch {
+          // Kept short on purpose: it lands in the cron log, which is the only
+          // place a silent read failure is ever visible.
+          return { name, ok: false, cause: `unreadable json: ${text.slice(0, 60)}` };
+        }
       } catch (error) {
-        return { name, ok: false, error: String(error) };
+        return { name, ok: false, cause: `fetch failed: ${error?.message ?? error}` };
       }
     }),
   );
