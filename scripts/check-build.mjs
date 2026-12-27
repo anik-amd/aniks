@@ -192,8 +192,8 @@ if (existsSync(path('index.html'))) {
     return Number.isNaN(time) ? Infinity : (Date.now() - time) / 3_600_000;
   };
   for (const [name, stamp] of [
-    ['activity.json', snapshot.updated],
-    ['github.json', github.updated],
+    ['activity.json', snapshot.checkedAt ?? snapshot.updated],
+    ['github.json', github.checkedAt ?? github.updated],
   ]) {
     const hours = age(stamp);
     if (!Number.isFinite(hours)) {

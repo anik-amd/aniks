@@ -312,18 +312,29 @@ const main = async () => {
     books.push({ title: book.title, author: book.author, url: book.url, cover });
   }
 
-  const next = { updated: previous?.updated ?? null, music, books };
+  const now = new Date().toISOString();
+  const today = now.slice(0, 10);
+  const next = { updated: previous?.updated ?? null, checkedAt: now, music, books };
   const keep = new Set(
     [music?.art, ...books.map((book) => book.cover)]
       .filter(Boolean)
       .map((path) => path.split('/').pop()),
   );
 
-  // Compare without the timestamp so an unchanged day writes nothing.
-  const comparable = (value) => JSON.stringify({ ...value, updated: undefined });
+  // Content comparison ignores both timestamps. `updated` records the last real
+  // change; `checkedAt` is a once-a-day heartbeat so a quiet shelf still leaves
+  // a trail the build can check freshness against.
+  const comparable = (value) =>
+    JSON.stringify({ ...value, updated: undefined, checkedAt: undefined });
   if (previous && comparable(previous) === comparable(next)) {
     await pruneCovers(keep);
-    log('snapshot unchanged');
+    if ((previous.checkedAt ?? previous.updated ?? '').slice(0, 10) === today) {
+      log('snapshot unchanged');
+      return;
+    }
+    next.updated = previous.updated ?? null;
+    await writeFile(FILE, `${JSON.stringify(next, null, 2)}\n`);
+    log(`snapshot checked at ${next.checkedAt}`);
     return;
   }
 
@@ -332,7 +343,7 @@ const main = async () => {
     return;
   }
 
-  next.updated = new Date().toISOString();
+  next.updated = now;
   await writeFile(FILE, `${JSON.stringify(next, null, 2)}\n`);
   await pruneCovers(keep);
   log(`snapshot updated at ${next.updated}`);

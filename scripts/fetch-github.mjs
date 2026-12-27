@@ -231,12 +231,29 @@ if (!calendar?.length && recent.length === 0) {
   process.exit(0);
 }
 
-const next = { updated: new Date().toISOString(), profile: PROFILE, total, calendar, recent };
-const comparable = (value) => JSON.stringify({ ...value, updated: undefined });
+const now = new Date().toISOString();
+const today = now.slice(0, 10);
+const next = {
+  updated: previous?.updated ?? null,
+  checkedAt: now,
+  profile: PROFILE,
+  total,
+  calendar,
+  recent,
+};
+const comparable = (value) =>
+  JSON.stringify({ ...value, updated: undefined, checkedAt: undefined });
 if (previous && comparable(previous) === comparable(next)) {
-  log('snapshot unchanged');
+  if ((previous.checkedAt ?? previous.updated ?? '').slice(0, 10) === today) {
+    log('snapshot unchanged');
+    process.exit(0);
+  }
+  next.updated = previous.updated ?? null;
+  await writeFile(FILE, `${JSON.stringify(next, null, 2)}\n`);
+  log(`snapshot checked at ${next.checkedAt}`);
   process.exit(0);
 }
 
+next.updated = now;
 await writeFile(FILE, `${JSON.stringify(next, null, 2)}\n`);
 log(`snapshot updated at ${next.updated}`);
