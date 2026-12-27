@@ -1,7 +1,8 @@
 {
-  "updated": "2026-12-27T06:46:21.340Z",
+  "updated": "2026-12-27T06:57:02.078Z",
+  "checkedAt": "2026-12-27T06:57:02.078Z",
   "profile": "https://github.com/anik-amd",
-  "total": 1162,
+  "total": 1164,
   "calendar": [
     {
       "date": "2025-12-28",
@@ -1472,12 +1473,12 @@
           "name": "aniks",
           "commits": [
             {
-              "sha": "8f50b9f727336599084f677140673a436d031107",
-              "message": "fix(activity): keep the reading shelf refreshing past the Goodreads bot wall (#28)"
+              "sha": "7e6be63eb90d4b09c08f4b272c39d7d458b8fd93",
+              "message": "feat(activity): read the shelf from Hardcover and refresh twice daily (#29)"
             },
             {
-              "sha": "fc60cfdb708f7d272fb6a2b4cd0e53ea582595ad",
-              "message": "chore: remove Infinite Backlog link (#24)"
+              "sha": "8f50b9f727336599084f677140673a436d031107",
+              "message": "fix(activity): keep the reading shelf refreshing past the Goodreads bot wall (#28)"
             }
           ]
         },
