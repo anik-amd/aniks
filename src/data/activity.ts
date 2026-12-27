@@ -19,9 +19,9 @@ export type Music = {
 export type Book = {
   title: string;
   author: string;
-  /** Goodreads book page. */
+  /** Hardcover book page. */
   url: string;
-  /** Self-hosted cover, or null when the shelf entry has none. */
+  /** Self-hosted cover, or null when the book has none. */
   cover: string | null;
 };
 
@@ -87,7 +87,7 @@ const readBooks = (value: unknown): Book[] => {
     const source = entry as Record<string, unknown>;
 
     const title = text(source.title, MAX_TITLE);
-    const url = link(source.url, 'goodreads.com');
+    const url = link(source.url, 'hardcover.app');
     if (!title || !url || seen.has(url)) continue;
     seen.add(url);
 

@@ -80,6 +80,7 @@ export const SECTIONS: Section[] = [
     links: [
       { label: 'ListenBrainz', href: 'https://listenbrainz.org/user/anik-amd', icon: 'listenbrainz' },
       { label: 'Goodreads', href: 'https://www.goodreads.com/anik_amd', icon: 'goodreads' },
+      { label: 'Hardcover', href: 'https://hardcover.app/@anik', icon: 'hardcover' },
       { label: 'Simkl', href: 'https://simkl.com/6430675/', icon: 'simkl' },
     ],
   },
@@ -97,6 +98,8 @@ const findProfile = (label: string) =>
 export const NOW_PROFILES = {
   listenbrainz: findProfile('ListenBrainz'),
   goodreads: findProfile('Goodreads'),
+  // The Now shelf itself is fed by Hardcover, so its exits point there.
+  hardcover: findProfile('Hardcover'),
 };
 
 export type Feature = {

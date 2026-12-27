@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-26T18:14:25.087Z",
+  "updated": "2026-12-27T06:46:17.217Z",
   "music": {
     "artist": "Emi Choi",
     "track": "Sakura",
@@ -8,22 +8,10 @@
   },
   "books": [
     {
-      "title": "Do You See What I See?",
-      "author": "Peter Swanson",
-      "url": "https://www.goodreads.com/review/show/9195502242",
-      "cover": "/covers/book-8439ab594e.jpg"
-    },
-    {
-      "title": "Exoplanet",
-      "author": "Benjamin Percy",
-      "url": "https://www.goodreads.com/review/show/9093864008",
-      "cover": "/covers/book-98a819675b.jpg"
-    },
-    {
-      "title": "Abandoning a Cat: A Personal Story",
-      "author": "Haruki Murakami",
-      "url": "https://www.goodreads.com/review/show/9057809565",
-      "cover": "/covers/book-ed617860cd.jpg"
+      "title": "A Guide to the Good Life",
+      "author": "William B. Irvine",
+      "url": "https://hardcover.app/books/a-guide-to-the-good-life-2008",
+      "cover": "/covers/book-32cceea071.jpg"
     }
   ]
 }
