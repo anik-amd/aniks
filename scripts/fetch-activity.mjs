@@ -328,7 +328,7 @@ const main = async () => {
     JSON.stringify({ ...value, updated: undefined, checkedAt: undefined });
   if (previous && comparable(previous) === comparable(next)) {
     await pruneCovers(keep);
-    if ((previous.checkedAt ?? previous.updated ?? '').slice(0, 10) === today) {
+    if (previous.checkedAt?.slice(0, 10) === today) {
       log('snapshot unchanged');
       return;
     }

@@ -244,7 +244,7 @@ const next = {
 const comparable = (value) =>
   JSON.stringify({ ...value, updated: undefined, checkedAt: undefined });
 if (previous && comparable(previous) === comparable(next)) {
-  if ((previous.checkedAt ?? previous.updated ?? '').slice(0, 10) === today) {
+  if (previous.checkedAt?.slice(0, 10) === today) {
     log('snapshot unchanged');
     process.exit(0);
   }
