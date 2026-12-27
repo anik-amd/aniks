@@ -1,6 +1,6 @@
 {
-  "updated": "2026-12-27T06:57:02.078Z",
-  "checkedAt": "2026-12-27T06:57:02.078Z",
+  "updated": "2026-12-27T06:59:18.413Z",
+  "checkedAt": "2026-12-27T06:59:18.413Z",
   "profile": "https://github.com/anik-amd",
   "total": 1164,
   "calendar": [
@@ -1470,6 +1470,19 @@
       "date": "2026-12-27",
       "repos": [
         {
+          "name": "Voice",
+          "commits": [
+            {
+              "sha": "ff5a74f752ff36504d450b2332c2dc3299824312",
+              "message": "Update README with features of personal fork"
+            },
+            {
+              "sha": "5d0035550bccab3049e08c4e8454cd6ee29f9c9d",
+              "message": "Run the sleep timer tests too"
+            }
+          ]
+        },
+        {
           "name": "aniks",
           "commits": [
             {
@@ -1479,19 +1492,6 @@
             {
               "sha": "8f50b9f727336599084f677140673a436d031107",
               "message": "fix(activity): keep the reading shelf refreshing past the Goodreads bot wall (#28)"
-            }
-          ]
-        },
-        {
-          "name": "Voice",
-          "commits": [
-            {
-              "sha": "5d0035550bccab3049e08c4e8454cd6ee29f9c9d",
-              "message": "Run the sleep timer tests too"
-            },
-            {
-              "sha": "fd01b687f7ded0788e59ed6b202f742e7d89846b",
-              "message": "Build the foss flavor in the personal APK workflow"
             }
           ]
         }
