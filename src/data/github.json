@@ -1,8 +1,8 @@
 {
-  "updated": "2026-12-27T08:37:54.020Z",
-  "checkedAt": "2026-12-27T08:37:54.020Z",
+  "updated": "2026-12-27T08:41:51.184Z",
+  "checkedAt": "2026-12-27T08:41:51.184Z",
   "profile": "https://github.com/anik-amd",
-  "total": 1170,
+  "total": 1171,
   "calendar": [
     {
       "date": "2025-12-28",
@@ -1473,12 +1473,12 @@
           "name": "aniks",
           "commits": [
             {
-              "sha": "6f2b0eedbf7e77f51fc15aa233b809f8fa04997a",
-              "message": "fix(worker): report read failures and never let one veto a stale snapshot"
+              "sha": "a23fef443a7ec699f4e9ad4addfaf938f1249293",
+              "message": "ci: never cancel a dispatched run"
             },
             {
-              "sha": "b338f202d8577ca88acd32da8fb9360faab45e4c",
-              "message": "ci: prove the refresh backstop dispatches"
+              "sha": "6f2b0eedbf7e77f51fc15aa233b809f8fa04997a",
+              "message": "fix(worker): report read failures and never let one veto a stale snapshot"
             }
           ]
         },
