@@ -1,0 +1,20 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "aniks-refresh-backstop",
+  "main": "index.js",
+  "compatibility_date": "2026-11-01",
+  // 20:17 UTC = 02:17 Asia/Dhaka, about two hours after the scheduled refresh
+  // in ci.yml. By then a run that happened is at most ~2h old and a run that
+  // GitHub skipped is ~26h old, which is the whole point of the gap.
+  "triggers": {
+    "crons": ["17 20 * * *"]
+  },
+  "vars": {
+    "REPO": "anik-amd/aniks",
+    "WORKFLOW": "ci.yml",
+    "REF": "main"
+  },
+  "observability": {
+    "enabled": true
+  }
+}

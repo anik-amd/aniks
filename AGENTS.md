@@ -50,13 +50,21 @@ Links and copy live in `src/consts.ts`. Adding a link means editing that file, n
 ## Snapshots
 
 Both snapshots are read at build time; nothing fetches ListenBrainz, Hardcover or GitHub during
-a build. CI runs `scripts/fetch-activity.mjs` and `scripts/fetch-github.mjs` four times a day (01:17,
-07:17, 13:17 and 19:17 UTC, plus manual dispatch), because GitHub's scheduler can lag or skip a
-single slot. Each snapshot carries `updated` (last real content change) and `checkedAt` (a
-once-a-day heartbeat written even when nothing changed), so a quiet shelf still proves the refresh
-ran. Neither script ever fails a run — a blocked or broken source leaves the previous snapshot in
-place. The build check warns when `checkedAt` is over 30 hours old and fails past 60, so a stopped
-refresh is never silent.
+a build. CI runs `scripts/fetch-activity.mjs` and `scripts/fetch-github.mjs` once a day at 18:17
+UTC (00:17 Asia/Dhaka), plus manual dispatch. Each snapshot carries `updated` (last real content
+change) and `checkedAt` (a heartbeat written even when nothing changed), so a quiet shelf still
+proves the refresh ran. Neither script ever fails a run — a blocked or broken source leaves the
+previous snapshot in place. The build check warns when `checkedAt` is over 30 hours old and fails
+past 60, so a stopped refresh is never silent for two days.
+
+GitHub's `schedule` trigger is best-effort: this repo has seen slots arrive 7–17 hours late and
+skip outright. `worker/` is the backstop. It wakes at 20:17 UTC, reads the two public snapshots
+from raw.githubusercontent.com, and dispatches `ci.yml` with `persist: true` only when a
+`checkedAt` is over 18 hours old. Anything unreadable means no dispatch, so a broken fetch never
+starts a blind run. The refresh, the commit and the deploy still happen in GitHub Actions; the
+Worker only knocks. Its `REFRESH_TOKEN` is a fine-grained PAT with `actions: write` on this repo
+alone, synced from the `REFRESH_DISPATCH_TOKEN` secret by the deploy job, and it never touches
+contents. `POST /run?force=1` on the Worker is the one-off proof that a real dispatch fires.
 
 ### Now
 

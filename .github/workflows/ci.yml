@@ -10,15 +10,13 @@ on:
         description: Commit the refreshed snapshots instead of only building them
         type: boolean
         default: false
-  # The Now and GitHub snapshots are refreshed four times a day, then the same
-  # build ships. GitHub's scheduler is best-effort and can lag or skip a slot,
-  # so several spaced attempts plus the daily heartbeat in each snapshot keep
-  # the refresh from going a day (or more) without landing.
+  # One refresh a day at 18:17 UTC, which is 00:17 Asia/Dhaka. GitHub's
+  # scheduler is best-effort here: it has run this repo 7-17 hours late, and a
+  # slot can be skipped outright. Each snapshot carries a `checkedAt`
+  # heartbeat, and the Worker in worker/ wakes two hours later and dispatches
+  # this workflow only if that heartbeat is missing.
   schedule:
-    - cron: '17 1 * * *'
-    - cron: '17 7 * * *'
-    - cron: '17 13 * * *'
-    - cron: '17 19 * * *'
+    - cron: '17 18 * * *'
 
 # One run per ref; new pushes cancel older ones. Keeps Actions minutes down.
 concurrency:
@@ -171,6 +169,35 @@ jobs:
             --project-name=aniks \
             --branch=main \
             --commit-dirty=true
+
+      # The backstop wakes at 20:17 UTC and dispatches ci.yml if a snapshot is
+      # still stale. It holds no site secrets: only actions:write on this repo.
+      - name: Deploy the refresh backstop
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: npx --yes wrangler@4 deploy --config worker/wrangler.jsonc
+
+      # Stored as a Worker secret every deploy, so rotating the PAT is a CI
+      # rerun rather than a dashboard visit. The value is masked by Actions.
+      - name: Sync the backstop token
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          REFRESH_DISPATCH_TOKEN: ${{ secrets.REFRESH_DISPATCH_TOKEN }}
+        run: |
+          if [ -z "$REFRESH_DISPATCH_TOKEN" ]; then
+            echo "::warning::REFRESH_DISPATCH_TOKEN is not set, the backstop can only log."
+            exit 0
+          fi
+          printf '%s' "$REFRESH_DISPATCH_TOKEN" \
+            | npx --yes wrangler@4 secret put REFRESH_TOKEN --config worker/wrangler.jsonc
+
+      - name: Show the registered cron
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: npx --yes wrangler@4 triggers --config worker/wrangler.jsonc
 
       - name: Smoke test production
         run: |
