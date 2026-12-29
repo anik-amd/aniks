@@ -1,6 +1,6 @@
 {
-  "updated": "2026-12-28T20:17:52.537Z",
-  "checkedAt": "2026-12-28T20:17:52.537Z",
+  "updated": "2026-12-29T01:58:16.620Z",
+  "checkedAt": "2026-12-29T01:58:16.620Z",
   "profile": "https://github.com/anik-amd",
   "total": 1183,
   "calendar": [
@@ -635,6 +635,10 @@
     {
       "date": "2026-12-22",
       "level": 2
+    },
+    {
+      "date": "2026-12-29",
+      "level": 0
     },
     {
       "date": "2025-12-31",
@@ -1529,20 +1533,6 @@
       ]
     },
     {
-      "date": "2026-12-26",
-      "repos": [
-        {
-          "name": "aniks",
-          "commits": [
-            {
-              "sha": "e194c30485bcb27a36f20b8b797b5e76d16169a7",
-              "message": "style: match the gap above latest commits to the intro gap"
-            }
-          ]
-        }
-      ]
-    },
-    {
       "date": "2026-12-24",
       "repos": [
         {
@@ -1555,6 +1545,24 @@
             {
               "sha": "31d343add409cb03ceeeeac01d8b12ddf7fce207",
               "message": "Turn Overview's Playing shelf into a horizontal launcher"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "date": "2026-12-16",
+      "repos": [
+        {
+          "name": "auto-complete",
+          "commits": [
+            {
+              "sha": "093e038660f8463a3dbcf1c86c8e0800a8d998ff",
+              "message": "fix: use CUIAutomation8 and null-terminate tray menu labels"
+            },
+            {
+              "sha": "64a1e9a0cf5da4faa7020782862c3a4c4fbafa45",
+              "message": "fix(e2e): feed stdin for --complete -"
             }
           ]
         }
