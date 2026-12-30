@@ -1,8 +1,8 @@
 {
-  "updated": "2026-12-29T01:58:16.620Z",
-  "checkedAt": "2026-12-29T01:58:16.620Z",
+  "updated": "2026-12-30T20:17:34.878Z",
+  "checkedAt": "2026-12-30T20:17:34.878Z",
   "profile": "https://github.com/anik-amd",
-  "total": 1183,
+  "total": 1187,
   "calendar": [
     {
       "date": "2025-12-28",
@@ -638,7 +638,7 @@
     },
     {
       "date": "2026-12-29",
-      "level": 0
+      "level": 1
     },
     {
       "date": "2025-12-31",
@@ -846,6 +846,10 @@
     },
     {
       "date": "2026-12-23",
+      "level": 1
+    },
+    {
+      "date": "2026-12-30",
       "level": 1
     },
     {
@@ -1475,6 +1479,38 @@
   ],
   "recent": [
     {
+      "date": "2026-12-30",
+      "repos": [
+        {
+          "name": "playtime",
+          "commits": [
+            {
+              "sha": "cf49fc96183b3ccb520d6e4a7b4853e9941092d0",
+              "message": "Release 0.3.3"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "date": "2026-12-29",
+      "repos": [
+        {
+          "name": "playtime",
+          "commits": [
+            {
+              "sha": "1a286bde9b1ad95687feb18d53525e183e7bbd6a",
+              "message": "Match games by window title when the launcher runs another exe"
+            },
+            {
+              "sha": "b05c28734ff948adbcf16c235696b2bdb28c1592",
+              "message": "Allow manual cover and metadata editing in Edit game"
+            }
+          ]
+        }
+      ]
+    },
+    {
       "date": "2026-12-28",
       "repos": [
         {
@@ -1527,42 +1563,6 @@
             {
               "sha": "90c907180acb16a74088124988927a20adbaf774",
               "message": "Make detector less sensitive by raising acceleration threshold to 0.06F and increasing moving share to 0.5"
-            }
-          ]
-        }
-      ]
-    },
-    {
-      "date": "2026-12-24",
-      "repos": [
-        {
-          "name": "playtime",
-          "commits": [
-            {
-              "sha": "8ea9f376d1e2648baeaadab5525419ff36cbcce2",
-              "message": "Make the hover launch button clearer and hide the shelf scrollbar"
-            },
-            {
-              "sha": "31d343add409cb03ceeeeac01d8b12ddf7fce207",
-              "message": "Turn Overview's Playing shelf into a horizontal launcher"
-            }
-          ]
-        }
-      ]
-    },
-    {
-      "date": "2026-12-16",
-      "repos": [
-        {
-          "name": "auto-complete",
-          "commits": [
-            {
-              "sha": "093e038660f8463a3dbcf1c86c8e0800a8d998ff",
-              "message": "fix: use CUIAutomation8 and null-terminate tray menu labels"
-            },
-            {
-              "sha": "64a1e9a0cf5da4faa7020782862c3a4c4fbafa45",
-              "message": "fix(e2e): feed stdin for --complete -"
             }
           ]
         }
